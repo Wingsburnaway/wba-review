@@ -488,7 +488,7 @@ window.WBA_DATA = (() => {
   const MEMBERS = ["Rob", "Daniel", "Tony"];
 
   const PHASES = [
-    { id: "pre", name: "Pre-production", stages: ["Suno demo", "Logic import", "Drum demo", "Click / guide"] }, /* Nov 11, 2026 (Rob): Vocal demo + Keys demo scratched; drums are the only demo before drum tracking. */
+    { id: "pre", name: "Pre-production", stages: ["Suno demo", "Logic import", "Drum demo", "Guitar demo", "Keys demo", "Click / guide"] }, /* Nov 30, 2026 (Rob t209u): Guitar demo + Keys demo added back as optional pre-production stages, after Drum demo. Vocal demo stays out. */
     { id: "prod", name: "Production", stages: ["Drums", "Drum edits", "Bass", "Bass edits", "Guitar", "Guitar edits", "Keys", "Solos", "Vocals", "Vocal edits"] },
     { id: "post", name: "Post", stages: ["Mix", "Stereo masters", "Atmos mixes"] }
   ];

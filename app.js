@@ -3,7 +3,6 @@
   const SONGS = ALL_SONGS.filter((s) => !s.archived);
   const ARCHIVED = ALL_SONGS.filter((s) => s.archived);
   const NSTAGES = PHASES.reduce((n, p) => n + p.stages.length, 0);
-  const SCORE = { 3: "Please yes", 2: "Sure", 1: "Don't feel it" };
   const LBL = { done: "Done (confirmed)", unc: "Unknown", tbd: "On hold — vocalist TBD" };
 
   const userKey = "wba-exit-us-user";
@@ -45,29 +44,6 @@
     return MEMBERS.find((m) => m.toLowerCase() === n) || null;
   };
 
-  const isScore = (v) => v === 1 || v === 2 || v === 3;
-  const currentScores = (entries) => {
-    const map = {};
-    (entries || []).forEach((e) => { if (isScore(e.score)) map[e.user] = e.score; });
-    return map;
-  };
-  const fmtAvg = (avg) => {
-    const x = Math.round(avg * 100) / 100;
-    return x.toFixed(2).replace(/\.?0+$/, "") || "0";
-  };
-  /* Score privacy (Rob t115u): everyone except Rob sees only their OWN scores. Other members'
-     notes stay visible; only their score values are stripped. Client-side only: the rows are still
-     readable with the public anon key. */
-  const seesAll = () => user === "Rob";
-  const vis = (entries) => seesAll() ? (entries || []) : (entries || []).map((e) => (e.user === user ? e : Object.assign({}, e, { score: null })));
-  const songTally = (entries) => {
-    const scores = Object.values(currentScores(vis(entries)));
-    if (!scores.length) return { avg: null, votes: 0, text: "—" };
-    const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
-    const votes = scores.length;
-    if (!seesAll()) return { avg, votes, text: fmtAvg(avg) + " · " + (SCORE[avg] || "") };
-    return { avg, votes, text: fmtAvg(avg) + " · " + votes + " vote" + (votes === 1 ? "" : "s") };
-  };
   const statusRank = (status) => {
     if (status === "done") return 3;
     if (status === "tbd") return 0;
@@ -185,16 +161,8 @@
     list.sort((a, b) => {
       let r = 0;
       if (key === "n") r = cmp(a.n, b.n);
-      else if (key === "score") {
-        const ta = songTally(reviews[a.id]);
-        const tb = songTally(reviews[b.id]);
-        const va = ta.votes ? ta.avg : null;
-        const vb = tb.votes ? tb.avg : null;
-        if (va === null && vb === null) r = 0;
-        else if (va === null) r = 1;
-        else if (vb === null) r = -1;
-        else r = cmp(va, vb);
-      } else if (key.slice(0, 6) === "stage:") {
+      else if (key === "tier") r = cmp(a.tier || 0, b.tier || 0);
+      else if (key.slice(0, 6) === "stage:") {
         r = cmp(statusRank(st(key.slice(6), a)), statusRank(st(key.slice(6), b)));
       }
       return r || (a.n - b.n);
@@ -205,14 +173,13 @@
     const out = [];
     let lastTier = null;
     sortedSongs().forEach((s) => {
-      if (sortBy.key === "n" && s.tier && s.tier !== lastTier) {
+      if ((sortBy.key === "n" || sortBy.key === "tier") && s.tier && s.tier !== lastTier) {
         lastTier = s.tier;
         const meta = (TIER_META && TIER_META[s.tier]) || {};
         out.push(`<tr class="tier-row" data-tier="${s.tier}"><td colspan="99">${esc(meta.head || ("Tier " + s.tier))}</td></tr>`);
       }
-      const tly = songTally(reviews[s.id]);
-      const scoreCell = tly.votes ? (seesAll() ? `${fmtAvg(tly.avg)} <span class="muted">· ${tly.votes}</span>` : `${fmtAvg(tly.avg)} <span class="muted">· you</span>`) : "—";
-      out.push(`<tr data-song="${esc(s.title.toLowerCase())}" data-tier="${s.tier || ""}"><td class="song"><button type="button" data-goto="${s.id}" aria-label="Open song card: ${esc(s.title)}"><span class="i">${String(s.n).padStart(2, "0")}</span>${esc(s.title)}</button></td><td class="score-col">${scoreCell}</td>${PHASES.map((p) => p.stages.map((x, i) =>
+      const bandCell = s.tier ? `<span class="band-n">${s.tier}</span>` : "—";
+      out.push(`<tr data-song="${esc(s.title.toLowerCase())}" data-tier="${s.tier || ""}"><td class="song"><button type="button" data-goto="${s.id}" aria-label="Open song card: ${esc(s.title)}"><span class="i">${String(s.n).padStart(2, "0")}</span>${esc(s.title)}</button></td><td class="band-col">${bandCell}</td>${PHASES.map((p) => p.stages.map((x, i) =>
         `<td data-c="${p.id}" class="${i ? "" : "grp"} ${VOX.has(x) ? "dim" : ""}">${mk(st(x, s))}</td>`
       ).join("")).join("")}</tr>`);
     });
@@ -229,8 +196,8 @@
       <p id="scrollnote" class="note" hidden>All ${NSTAGES} stages: the table scrolls sideways → song names stay pinned.</p>
       <div class="gridwrap" tabindex="0" role="region" aria-label="Song by stage table">
       <table id="tbl"><caption class="sr">All songs by pipeline stage</caption>
-      <thead><tr class="ph"><th class="song"></th><th class="score-col"></th>${PHASES.map((p) => `<th colspan="${p.stages.length}" class="${p.id} grp" data-c="${p.id}">${p.name}</th>`).join("")}</tr>
-      <tr>${sortHeader("n", "Song", "song")}${sortHeader("score", seesAll() ? "Score" : "Your score", "score-col")}${PHASES.map((p) => p.stages.map((s, i) =>
+      <thead><tr class="ph"><th class="song"></th><th class="band-col"></th>${PHASES.map((p) => `<th colspan="${p.stages.length}" class="${p.id} grp" data-c="${p.id}">${p.name}</th>`).join("")}</tr>
+      <tr>${sortHeader("n", "Song", "song")}${sortHeader("tier", "Band score", "band-col")}${PHASES.map((p) => p.stages.map((s, i) =>
         sortHeader("stage:" + s, s, (i ? "" : "grp ") + (VOX.has(s) ? "dim" : ""), `data-c="${p.id}"`, VOX.has(s) ? "<small>Vox TBD</small>" : "")
       ).join("")).join("")}</tr></thead>
       <tbody>${tableRows()}</tbody></table></div>`;
@@ -253,42 +220,24 @@
     return `<p class="muted">TBD — lyrics not on file yet.</p>`;
   }
 
-  function reviewLog(entries) {
-    const list = vis(entries).slice().reverse();
-    const items = list.map((e) => {
+  function commentLog(entries) {
+    const items = (entries || []).slice().reverse().map((e) => {
       const notes = String(e.notes || "").trim();
-      const scored = isScore(e.score);
-      if (!notes && !scored) return "";
-      if (notes) {
-        const pill = scored ? `<span class="score-pill">${e.score} · ${SCORE[e.score]}</span>` : "";
-        return `<li><span class="who">${esc(e.user)}</span><span class="when">${esc(fmt(e.ts))}</span><div>${pill}${esc(notes)}</div></li>`;
-      }
-      return `<li class="score-only"><span class="who">${esc(e.user)}</span><span class="when">${esc(fmt(e.ts))}</span><div>${esc(e.user)} set score ${e.score}</div></li>`;
+      if (!notes) return "";
+      return `<li><span class="who">${esc(e.user)}</span><span class="when">${esc(fmt(e.ts))}</span><div>${esc(notes)}</div></li>`;
     }).filter(Boolean);
-    if (!items.length) return `<p class="muted">No reviews yet.</p>`;
-    return `<h4 class="ph">Log</h4><ul class="log">${items.join("")}</ul>`;
+    if (!items.length) return `<p class="muted">No comments yet.</p>`;
+    return `<h4 class="ph">Comments</h4><ul class="log">${items.join("")}</ul>`;
   }
-  function currentScoresLine(entries) {
-    const scores = currentScores(vis(entries));
-    const names = Object.keys(scores);
-    if (!names.length) return "";
-    const bits = names.map((name) => `<span class="cs">${esc(name)} <span class="score-pill">${scores[name]} · ${SCORE[scores[name]]}</span></span>`);
-    return `<p class="current-scores"><b>${seesAll() ? "Current scores" : "Your score"}</b> ${bits.join("")}</p>`;
-  }
-  function reviewForm(s, entries) {
-    const mine = currentScores(entries)[user];
+  function commentForm(s, entries) {
     return `<form class="rev" data-rev="${s.id}">
-      <p class="muted">Reviewing as <b>${esc(user)}</b>. Add notes anytime. Your score can be changed, but only your latest score counts in the tally.${seesAll() ? "" : " Other members' scores stay hidden until the record is put together; their notes still show."}</p>
-      <div class="scores" role="radiogroup" aria-label="Score">
-        ${[3, 2, 1].map((n) => `<label><input type="radio" name="score-${s.id}" value="${n}" ${mine === n ? "checked" : ""}> <strong>${n}</strong> — ${SCORE[n]}</label>`).join("")}
-      </div>
-      <label class="sr" for="notes-${s.id}">Notes</label>
-      <textarea id="notes-${s.id}" placeholder="Add a note"></textarea>
-      <button class="btn save" type="submit">Save review</button>
+      <p class="muted">Commenting as <b>${esc(user)}</b>. Comments are shared with the band.</p>
+      <label class="sr" for="notes-${s.id}">Comment</label>
+      <textarea id="notes-${s.id}" placeholder="Add a comment" required></textarea>
+      <button class="btn save" type="submit">Save comment</button>
       <p class="note" data-saved hidden>Saved for the band.</p>
       </form>
-      ${currentScoresLine(entries)}
-      ${reviewLog(entries)}`;
+      ${commentLog(entries)}`;
   }
 
   function stageItem(s, x) {
@@ -325,8 +274,53 @@
   }
   let plTiers = loadPlTiers();
   const savePlTiers = () => { try { localStorage.setItem(PL_TIER_KEY, JSON.stringify(plTiers)); } catch (e) {} };
-  const activePlaylist = () => ALL_PLAYABLE.filter((s) => plTiers[s.tier]);
+  const PL_ORDER_KEY = "wba-exit-us-pl-order";
+  const PL_MODE_KEY = "wba-exit-us-pl-mode";
+  function loadPlMode() {
+    try { if (localStorage.getItem(PL_MODE_KEY) === "custom") return "custom"; } catch (e) {}
+    return "tier";
+  }
+  function loadPlOrder() {
+    try {
+      const v = JSON.parse(localStorage.getItem(PL_ORDER_KEY) || "null");
+      if (Array.isArray(v)) return v.filter((id) => typeof id === "string");
+    } catch (e) {}
+    return [];
+  }
+  let plMode = loadPlMode();
+  let plOrder = loadPlOrder();
+  const savePlMode = () => { try { localStorage.setItem(PL_MODE_KEY, plMode); } catch (e) {} };
+  const savePlOrder = () => { try { localStorage.setItem(PL_ORDER_KEY, JSON.stringify(plOrder)); } catch (e) {} };
+  function ensurePlOrder() {
+    const ids = ALL_PLAYABLE.map((s) => s.id);
+    const have = new Set(ids);
+    const kept = plOrder.filter((id) => have.has(id));
+    const known = new Set(kept);
+    ids.forEach((id) => { if (!known.has(id)) kept.push(id); });
+    plOrder = kept;
+  }
+  function applyVisibleOrder(visibleIds) {
+    ensurePlOrder();
+    const vis = new Set(visibleIds);
+    let k = 0;
+    plOrder = plOrder.map((id) => vis.has(id) ? visibleIds[k++] : id);
+    while (k < visibleIds.length) {
+      if (!plOrder.includes(visibleIds[k])) plOrder.push(visibleIds[k]);
+      k++;
+    }
+    savePlOrder();
+  }
   const skippedSongs = () => ALL_NOAUDIO.filter((s) => plTiers[s.tier]);
+  function activePlaylist() {
+    const filtered = ALL_PLAYABLE.filter((s) => plTiers[s.tier]);
+    if (plMode !== "custom") return filtered;
+    ensurePlOrder();
+    const by = new Map(filtered.map((s) => [s.id, s]));
+    const out = [];
+    plOrder.forEach((id) => { if (by.has(id)) { out.push(by.get(id)); by.delete(id); } });
+    by.forEach((s) => out.push(s));
+    return out;
+  }
   const audio = new Audio();
   audio.preload = "none";
   const durs = {};
@@ -434,35 +428,52 @@
       <span class="mp-t">Original</span></div>`;
   }
   function playlistRows() {
-    return activePlaylist().map((s, i) => `<li><button type="button" data-plrow="${esc(s.id)}" aria-current="false"><span class="i">${String(i + 1).padStart(2, "0")}</span><span class="t">${esc(s.title)}</span><span class="d"></span></button></li>`).join("");
+    const custom = plMode === "custom";
+    const list = activePlaylist();
+    const handle = `<button type="button" class="pl-handle" data-pl-drag aria-label="Drag to reorder" title="Drag to reorder"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="3" r="1.4"/><circle cx="11" cy="3" r="1.4"/><circle cx="5" cy="8" r="1.4"/><circle cx="11" cy="8" r="1.4"/><circle cx="5" cy="13" r="1.4"/><circle cx="11" cy="13" r="1.4"/></svg></button>`;
+    return list.map((s, i) => {
+      const up = i === 0 ? " disabled" : "";
+      const down = i === list.length - 1 ? " disabled" : "";
+      const moves = custom ? `<span class="pl-move"><button type="button" data-pl-move="up" data-pl-id="${esc(s.id)}" aria-label="Move ${esc(s.title)} up"${up}>▲</button><button type="button" data-pl-move="down" data-pl-id="${esc(s.id)}" aria-label="Move ${esc(s.title)} down"${down}>▼</button></span>` : "";
+      return `<li class="pl-item" data-plid="${esc(s.id)}">${custom ? handle : ""}<button type="button" data-plrow="${esc(s.id)}" aria-current="false"><span class="i">${String(i + 1).padStart(2, "0")}</span><span class="t">${esc(s.title)}</span><span class="d"></span></button>${moves}</li>`;
+    }).join("");
   }
   function playlistSkipped() {
     const skipped = skippedSongs();
     return skipped.length ? `<p class="note pl-skip" id="pl-skipped">Not in the playlist yet (no streamable file on a shared link): ${skipped.map((s) => esc(s.title)).join(", ")}.</p>` : `<p class="note pl-skip" id="pl-skipped" hidden></p>`;
   }
   function playlistToggles() {
-    return `<div class="pl-tiers" role="group" aria-label="Include score tiers in the playlist">${[3, 2, 1].map((t) => {
+    const tiers = `<div class="pl-tiers" role="group" aria-label="Include score tiers in the playlist">${[3, 2, 1].map((t) => {
       const meta = (TIER_META && TIER_META[t]) || {};
       const on = !!plTiers[t];
       return `<label class="pl-tier${on ? " on" : ""}"><input type="checkbox" data-pl-tier="${t}" ${on ? "checked" : ""}> <span>Tier ${t}</span><small>${esc(meta.blurb || "")}</small></label>`;
     }).join("")}</div>`;
+    const order = `<div class="pl-order" role="group" aria-label="Playlist order">
+      <span class="pl-order-k">Order</span>
+      <button type="button" class="pl-mode" data-pl-mode="tier" aria-pressed="${plMode === "tier"}">Tier order</button>
+      <button type="button" class="pl-mode" data-pl-mode="custom" aria-pressed="${plMode === "custom"}">Custom</button>
+      <button type="button" class="pl-reset" id="pl-reset" data-pl-reset${plMode === "custom" ? "" : " hidden"}>Reset</button>
+    </div>`;
+    return `<div class="pl-toolbar">${tiers}${order}</div>`;
   }
   function applyPlaylistTiers() {
+    const pl = $("#pl");
+    if (pl) pl.classList.toggle("custom", plMode === "custom");
     const list = $("#pl .pl-list");
     if (list) list.innerHTML = playlistRows();
     const empty = $("#pl-empty");
     if (empty) empty.hidden = activePlaylist().length > 0;
     const skipped = $("#pl-skipped");
-    if (skipped) {
-      const html = playlistSkipped();
-      skipped.outerHTML = html;
-    }
+    if (skipped) skipped.outerHTML = playlistSkipped();
     $$("#pl [data-pl-tier]").forEach((box) => {
       const t = Number(box.dataset.plTier);
       box.checked = !!plTiers[t];
       const lab = box.closest(".pl-tier");
       if (lab) lab.classList.toggle("on", !!plTiers[t]);
     });
+    $$("#pl [data-pl-mode]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.plMode === plMode));
+    const reset = $("#pl-reset");
+    if (reset) reset.hidden = plMode !== "custom";
     const n = activePlaylist().length;
     const m = `${n} tracks · originals`;
     $$('[data-sec="playlist"]').forEach((el) => {
@@ -471,9 +482,24 @@
     });
     syncAudioUI();
   }
+  function movePlaylist(id, dir) {
+    if (plMode !== "custom") return;
+    const list = activePlaylist();
+    const i = list.findIndex((s) => s.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    const visible = list.map((s) => s.id);
+    const sw = visible[i]; visible[i] = visible[j]; visible[j] = sw;
+    applyVisibleOrder(visible);
+    applyPlaylistTiers();
+  }
+  function commitPlaylistDomOrder() {
+    applyVisibleOrder($$("#pl .pl-list [data-plid]").map((el) => el.dataset.plid));
+    applyPlaylistTiers();
+  }
   function playlist() {
     const list = activePlaylist();
-    return `<div class="pl" id="pl">
+    return `<div class="pl${plMode === "custom" ? " custom" : ""}" id="pl">
       <div class="pl-deck">
         <img class="pl-em" src="assets/emblem-w.png?v=202611110328" alt="" width="600" height="593">
         <div class="pl-info"><div class="pl-k">Exit Us · now playing</div><div class="pl-title" id="pl-title"></div><div class="pl-sub" id="pl-sub"></div></div>
@@ -488,7 +514,7 @@
       <ol class="pl-list">${playlistRows()}</ol>
       <p class="note pl-empty" id="pl-empty"${list.length ? " hidden" : ""}>No tracks in the selected tiers.</p>
       ${playlistSkipped()}
-      <p class="note">Full versions only — click and instrumental files live in each song card's Downloads. Streams from the band Dropbox; first play of a track can take a second to buffer. Use the tier toggles to include or leave out songs scored 3, 2, or 1.</p>
+      <p class="note">Full versions only — click and instrumental files live in each song card's Downloads. Streams from the band Dropbox; first play of a track can take a second to buffer. Use the tier toggles to include or leave out songs scored 3, 2, or 1. Custom order is saved in this browser; newly added songs go to the end.</p>
     </div>`;
   }
 
@@ -508,7 +534,6 @@
       </dl>
       ${miniPlayer(s)}
       ${s.tier ? `<div class="band-score">Band score ${s.tier} · ${esc(((TIER_META && TIER_META[s.tier]) || {}).blurb || "")}</div>` : ""}
-      <div class="tally">${esc(songTally(entries).votes ? (seesAll() ? "Member scores  " : "Your score  ") + songTally(entries).text : (seesAll() ? "No member scores yet" : "You haven't scored this yet"))}</div>
       ${PHASES.map((p) => `<div class="barl"><span>${p.name}</span><span>${pct(s, p) ? pct(s, p) + "% confirmed" : "Unknown"}</span></div><div class="bar" role="img" aria-label="${p.name}: ${pl(s, p)}"><i style="width:${pct(s, p)}%"></i></div>`).join("")}
       ${lc ? `<div class="lyr-row"><button type="button" class="lyr-btn" data-lyric="${esc(s.id)}" aria-haspopup="dialog">Lyrics</button></div>` : `<details class="brk"><summary>Lyrics</summary>${lyricsBlock(s)}</details>`}
       <details class="brk"><summary>Downloads</summary>
@@ -520,7 +545,7 @@
           ${dlRow("Drum demo", s.drumDemo, s.drumFound)}
         </ul>
       </details>
-      <details class="brk" data-review="${s.id}"><summary>Review</summary><div class="rev-body">${reviewForm(s, entries)}</div></details>
+      <details class="brk" data-review="${s.id}"><summary>Comments</summary><div class="rev-body">${commentForm(s, entries)}</div></details>
       <details class="brk" data-pipe="${s.id}"><summary>Pipeline</summary>
         ${PHASES.map((p) => `<div class="ph">${p.name}</div><ul class="stages">${p.stages.map((x) => stageItem(s, x)).join("")}</ul>`).join("")}
         ${stageLog(stages[s.id])}
@@ -539,14 +564,14 @@
       }
       bits.push(card(s, reviews));
     });
-    return `<p class="lead">Tap Lyrics on a card to open its lyric card. Open any other breakout for downloads, reviews, or the pipeline. Bars fill with confirmed work only — empty means unknown, not zero.${user === "Rob" ? " As Rob, you can check stages off in the pipeline breakout; each check is logged like a review." : ""}</p>
+    return `<p class="lead">Tap Lyrics on a card to open its lyric card. Open any other breakout for downloads, comments, or the pipeline. Bars fill with confirmed work only — empty means unknown, not zero.${user === "Rob" ? " As Rob, you can check stages off in the pipeline breakout; each check is logged." : ""}</p>
       <div class="songs" id="cards">${bits.join("")}</div>`;
   }
 
   function phase(p) {
     const nSongs = SONGS.length;
     const d = p.id === "pre"
-      ? `Suno demo is confirmed for ${countDone("Suno demo")} of ${nSongs} songs. Logic import is confirmed for ${countDone("Logic import")} of ${nSongs} songs, and Click / guide for ${countDone("Click / guide")} of ${nSongs}. Other pre-production stages stay unknown until they're checked.`
+      ? `Suno demo is confirmed for ${countDone("Suno demo")} of ${nSongs} songs. Logic import is confirmed for ${countDone("Logic import")} of ${nSongs} songs, and Click / guide for ${countDone("Click / guide")} of ${nSongs}. Guitar demo and Keys demo start unchecked, and stay unknown until they're marked done.`
       : p.id === "prod"
         ? "Vocals and vocal edits are on hold until the new singer is chosen, but can still be checked off. Everything else is unknown until checked."
         : "Mix, stereo masters and Atmos mixes follow production lock. Status is unknown until checked.";
@@ -714,7 +739,7 @@
           <span class="pm" aria-hidden="true">+</span>
         </button>
         <div class="acc-b" id="body-archive" role="region" aria-labelledby="h-archive"${archiveOpen ? "" : " hidden"}>
-          <p class="lead">These songs weren't on anyone's list. Lyrics, media, players, and reviews still work here. They are not in the tracker, playlist, or stage counts.</p>
+          <p class="lead">These songs weren't on anyone's list. Lyrics, media, players, and comments still work here. They are not in the tracker, playlist, or stage counts.</p>
           <div class="songs" id="archive-cards">${ARCHIVED.map((s) => card(s, reviews)).join("")}</div>
         </div>
       </div>`;
@@ -752,7 +777,7 @@
     const note = $("#scrollnote");
     if (note) note.hidden = v !== "all";
     const tbl = $("#tbl");
-    if (tbl) tbl.style.minWidth = v === "all" ? "1680px" : "0";
+    if (tbl) tbl.style.minWidth = v === "all" ? "1880px" : "0";
   }
   function filterSongs() {
     const qEl = $("#q");
@@ -818,6 +843,31 @@
     }
     const lyb = e.target.closest("[data-lyric]");
     if (lyb) { openLyric(lyb.dataset.lyric, lyb); return; }
+    const modeBtn = e.target.closest("[data-pl-mode]");
+    if (modeBtn) {
+      const mode = modeBtn.dataset.plMode;
+      if (mode === "tier" || mode === "custom") {
+        plMode = mode;
+        if (plMode === "custom") { ensurePlOrder(); savePlOrder(); }
+        savePlMode();
+        applyPlaylistTiers();
+      }
+      return;
+    }
+    const reset = e.target.closest("[data-pl-reset]");
+    if (reset) {
+      plOrder = ALL_PLAYABLE.map((s) => s.id);
+      savePlOrder();
+      plMode = "custom";
+      savePlMode();
+      applyPlaylistTiers();
+      return;
+    }
+    const mv = e.target.closest("[data-pl-move]");
+    if (mv) {
+      movePlaylist(mv.dataset.plId, mv.dataset.plMove === "up" ? -1 : 1);
+      return;
+    }
     const plr = e.target.closest("[data-plrow]");
     if (plr) { toggleSong(plr.dataset.plrow); return; }
     const ar = e.target.closest("[data-archive-toggle]");
@@ -852,7 +902,7 @@
       const headRow = $("#tbl thead tr:last-child");
       if (headRow) {
         const rebuilt = document.createElement("tr");
-        rebuilt.innerHTML = `${sortHeader("n", "Song", "song")}${sortHeader("score", seesAll() ? "Score" : "Your score", "score-col")}${PHASES.map((p) => p.stages.map((s, i) =>
+        rebuilt.innerHTML = `${sortHeader("n", "Song", "song")}${sortHeader("tier", "Band score", "band-col")}${PHASES.map((p) => p.stages.map((s, i) =>
           sortHeader("stage:" + s, s, (i ? "" : "grp ") + (VOX.has(s) ? "dim" : ""), `data-c="${p.id}"`, VOX.has(s) ? "<small>Vox TBD</small>" : "")
         ).join("")).join("")}`;
         headRow.replaceWith(rebuilt);
@@ -864,10 +914,9 @@
     const p = e.target.closest("[data-ph]");
     if (p) { setPh(p.dataset.ph); return; }
     if (e.target.id === "csv") {
-      const rows = [["Song", "Band score", "Year written", "Tuning", seesAll() ? "Member score" : "Your score", seesAll() ? "Votes" : "", ...PHASES.flatMap((p) => p.stages.map((s) => p.name + ": " + s))]];
+      const rows = [["Song", "Band score", "Year written", "Tuning", ...PHASES.flatMap((p) => p.stages.map((s) => p.name + ": " + s))]];
       SONGS.forEach((s) => {
-        const tly = songTally(reviews[s.id]);
-        rows.push([s.title, s.tier || "", s.year, s.tuning, tly.votes ? fmtAvg(tly.avg) : "", seesAll() ? (tly.votes || "") : "", ...PHASES.flatMap((p) => p.stages.map((x) => LBL[st(x, s)]))]);
+        rows.push([s.title, s.tier || "", s.year, s.tuning, ...PHASES.flatMap((p) => p.stages.map((x) => LBL[st(x, s)]))]);
       });
       const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
@@ -890,18 +939,13 @@
     if (!form) return;
     e.preventDefault();
     const id = form.dataset.rev;
-    const raw = (form.querySelector("input[type=radio]:checked") || {}).value;
-    const picked = raw ? Number(raw) : null;
     const notes = ((form.querySelector("textarea") || {}).value || "").trim();
-    const mine = currentScores(reviews[id] || [])[user];
-    const scoreChanged = isScore(picked) && picked !== mine;
-    if (!notes && !scoreChanged) {
-      alert(isScore(picked) || isScore(mine) ? "Change the score or add a note to save." : "Pick a score or add a note.");
+    if (!notes) {
+      alert("Add a comment to save.");
       return;
     }
-    const scoreToSend = notes && !scoreChanged ? null : picked;
-    try { reviews[id] = await window.WBAStorage.addReview(id, user, scoreToSend, notes); }
-    catch (err) { alert("Couldn't save your review. Check your connection and try again."); return; }
+    try { reviews[id] = await window.WBAStorage.addReview(id, user, null, notes); }
+    catch (err) { alert("Couldn't save your comment. Check your connection and try again."); return; }
     refresh();
   });
 
@@ -929,7 +973,7 @@
 
   function restoreUI(snap) {
     if (typeof snap.archiveOpen === "boolean") setArchiveOpen(snap.archiveOpen);
-    if (snap.sortKey) sortBy = { key: snap.sortKey, dir: snap.sortDir || "asc" };
+    if (snap.sortKey && snap.sortKey !== "score") sortBy = { key: snap.sortKey, dir: snap.sortDir || "asc" };
     setPh(snap.ph);
     if (snap.q) {
       const q = $("#q");
@@ -973,6 +1017,47 @@
     catch (err) { box.checked = !box.checked; alert("Couldn't save that check. Try again."); return; }
     refresh();
   });
+
+  /* Playlist custom-order drag: pointer events so it works on desktop and touch. */
+  let plDrag = null;
+  document.addEventListener("pointerdown", (e) => {
+    const handle = e.target.closest("[data-pl-drag]");
+    if (!handle || plMode !== "custom") return;
+    const item = handle.closest("[data-plid]");
+    if (!item) return;
+    e.preventDefault();
+    plDrag = { id: item.dataset.plid, pointerId: e.pointerId, startY: e.clientY, startX: e.clientX, active: false };
+    if (handle.setPointerCapture) handle.setPointerCapture(e.pointerId);
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!plDrag || e.pointerId !== plDrag.pointerId) return;
+    const dx = e.clientX - plDrag.startX, dy = e.clientY - plDrag.startY;
+    if (!plDrag.active && Math.abs(dy) < 5 && Math.abs(dx) < 5) return;
+    plDrag.active = true;
+    e.preventDefault();
+    const dragging = document.querySelector("#pl [data-plid=\"" + plDrag.id + "\"]");
+    const list = document.querySelector("#pl .pl-list");
+    if (!dragging || !list) return;
+    dragging.classList.add("dragging");
+    const others = [...list.querySelectorAll("[data-plid]")].filter((el) => el !== dragging);
+    let before = null;
+    for (let i = 0; i < others.length; i++) {
+      const r = others[i].getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) { before = others[i]; break; }
+    }
+    if (before) list.insertBefore(dragging, before);
+    else list.appendChild(dragging);
+  }, { passive: false });
+  function endPlDrag(e) {
+    if (!plDrag || (e && e.pointerId !== plDrag.pointerId)) return;
+    const was = plDrag.active;
+    const item = document.querySelector("#pl [data-plid=\"" + plDrag.id + "\"]");
+    if (item) item.classList.remove("dragging");
+    plDrag = null;
+    if (was) commitPlaylistDomOrder();
+  }
+  document.addEventListener("pointerup", endPlDrag);
+  document.addEventListener("pointercancel", endPlDrag);
 
   $("#storage-label").textContent = window.WBAStorage.label;
   $("#song-count").textContent = String(SONGS.length);
