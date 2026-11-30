@@ -14,7 +14,7 @@ To point the same UI at a shared backend later, change only `storage.js`:
 
 ## Access
 
-The splash accepts the first names Rob, Gary, Eddie, Daniel, Tony (any capitalization). This is a weak gate: the names are in the page source. See the delivery report for a stronger option.
+The splash accepts the first names Rob, Daniel, Tony (any capitalization). This is a weak gate: the names are in the page source.
 
 ## Files
 

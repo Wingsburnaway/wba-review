@@ -1,5 +1,7 @@
 (function () {
-  const { MEMBERS, PHASES, VOX, SONGS, CHAT_LYRICS_NOTE, THEMES, ALBUM_SUMMARY, HERO_LINES } = window.WBA_DATA;
+  const { MEMBERS, PHASES, VOX, SONGS: ALL_SONGS, CHAT_LYRICS_NOTE, THEMES, ALBUM_SUMMARY, HERO_LINES } = window.WBA_DATA;
+  const SONGS = ALL_SONGS.filter((s) => !s.archived);
+  const ARCHIVED = ALL_SONGS.filter((s) => s.archived);
   const NSTAGES = PHASES.reduce((n, p) => n + p.stages.length, 0);
   const SCORE = { 3: "Please yes", 2: "Sure", 1: "Don't feel it" };
   const LBL = { done: "Done (confirmed)", unc: "Unknown", tbd: "On hold — vocalist TBD" };
@@ -308,7 +310,7 @@
     const m = Math.floor(t / 60), sec = Math.floor(t % 60);
     return m + ":" + String(sec).padStart(2, "0");
   };
-  const byId = (id) => SONGS.find((s) => s.id === id);
+  const byId = (id) => ALL_SONGS.find((s) => s.id === id);
   function playSong(id, fromStart) {
     const s = byId(id);
     if (!s || !s.media.main) return;
@@ -478,7 +480,7 @@
 
   /* Artwork / brand showcase (Nov 11, 2026): only existing site art. Lyric thumbs open the lyric card. */
   function ART() {
-    const cards = (window.WBA_CARDS || []).map((c) => SONGS.find((x) => x.id === c.id)).filter(Boolean).sort((a, b) => a.n - b.n);
+    const cards = (window.WBA_CARDS || []).map((c) => ALL_SONGS.find((x) => x.id === c.id)).filter(Boolean).sort((a, b) => a.n - b.n);
     const P = window.WBA_PALETTES || {};
     const thumbs = cards.map((s) => {
       const c = window.WBA_CARDS.find((x) => x.id === s.id);
@@ -603,6 +605,33 @@
     d.querySelector(".lc-x").focus({ preventScroll: true });
   }
 
+  let archiveOpen = false;
+  function setArchiveOpen(on) {
+    archiveOpen = !!on;
+    const btn = $("[data-archive-toggle]");
+    const body = $("#body-archive");
+    if (btn) btn.setAttribute("aria-expanded", archiveOpen);
+    if (body) body.hidden = !archiveOpen;
+  }
+  function paintArchive() {
+    const root = $("#archive-sec");
+    if (!root) return;
+    const n = ARCHIVED.length;
+    root.innerHTML = `<p class="archive-kicker">Archive</p>
+      <div class="acc archive-acc" id="sec-archive">
+        <button class="acc-h" type="button" aria-expanded="${archiveOpen}" aria-controls="body-archive" id="h-archive" data-archive-toggle>
+          <span class="no"></span>
+          <span class="tt">Archive</span>
+          <span class="ss">${n} songs not selected</span>
+          <span class="pm" aria-hidden="true">+</span>
+        </button>
+        <div class="acc-b" id="body-archive" role="region" aria-labelledby="h-archive"${archiveOpen ? "" : " hidden"}>
+          <p class="lead">These songs weren't on anyone's list. Lyrics, media, players, and reviews still work here. They are not in the tracker, playlist, or stage counts.</p>
+          <div class="songs" id="archive-cards">${ARCHIVED.map((s) => card(s, reviews)).join("")}</div>
+        </div>
+      </div>`;
+  }
+
   function paintBreakouts() {
     const secs = SECS();
     const B = $("#breakouts"), T = $("#tiles");
@@ -610,6 +639,7 @@
     B.innerHTML = secs.map((x, i) => `<div class="acc" id="sec-${x.id}"><button class="acc-h" type="button" aria-expanded="false" aria-controls="body-${x.id}" id="h-${x.id}" data-sec="${x.id}"><span class="no">${num(i)}</span><span class="tt">${x.t}</span><span class="ss">${x.m}</span><span class="pm" aria-hidden="true">+</span></button><div class="acc-b" id="body-${x.id}" role="region" aria-labelledby="h-${x.id}" hidden>${x.b()}</div></div>`).join("");
     T.innerHTML = secs.map((x, i) => `<button class="tile" type="button" data-sec="${x.id}" aria-expanded="false" aria-controls="body-${x.id}"><span class="n">${num(i)}</span><span class="t">${x.t}</span><span class="m">${x.m}</span></button>`).join("");
     bindDynamic();
+    paintArchive();
     sync();
     syncAudioUI();
     lazyBgs();
@@ -642,7 +672,7 @@
     const q = qEl.value.trim().toLowerCase();
     let n = 0;
     $$("#tbl tbody tr").forEach((r) => { const h = q && !r.dataset.song.includes(q); r.classList.toggle("hide", h); if (!h) n++; });
-    $$(".card").forEach((c) => c.classList.toggle("hide", !!q && !c.dataset.song.includes(q)));
+    $$("#cards .card").forEach((c) => c.classList.toggle("hide", !!q && !c.dataset.song.includes(q)));
     const cnt = $("#cnt");
     if (cnt) cnt.textContent = q ? `${n} of ${SONGS.length} songs` : "";
   }
@@ -678,6 +708,8 @@
     if (lyb) { openLyric(lyb.dataset.lyric, lyb); return; }
     const plr = e.target.closest("[data-plrow]");
     if (plr) { toggleSong(plr.dataset.plrow); return; }
+    const ar = e.target.closest("[data-archive-toggle]");
+    if (ar) { setArchiveOpen(!archiveOpen); return; }
     const s = e.target.closest("[data-sec]");
     if (s) {
       const id = s.dataset.sec;
@@ -687,8 +719,9 @@
     }
     const g = e.target.closest("[data-goto]");
     if (g) {
-      toggle("songs", true);
       const c = document.getElementById("song-" + g.dataset.goto);
+      if (c && c.closest("#archive-sec")) setArchiveOpen(true);
+      else toggle("songs", true);
       if (c) {
         if (!c.querySelector("[data-lyric]")) c.querySelectorAll("details").forEach((d, i) => { if (i === 0) d.open = true; });
         c.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -779,10 +812,11 @@
       return { card: card && card.id, summary: sum && sum.textContent };
     });
     const q = ($("#q") || {}).value || "";
-    return { openDetails, q, ph: phFilter, sortKey: sortBy.key, sortDir: sortBy.dir };
+    return { openDetails, q, ph: phFilter, sortKey: sortBy.key, sortDir: sortBy.dir, archiveOpen };
   }
 
   function restoreUI(snap) {
+    if (typeof snap.archiveOpen === "boolean") setArchiveOpen(snap.archiveOpen);
     if (snap.sortKey) sortBy = { key: snap.sortKey, dir: snap.sortDir || "asc" };
     setPh(snap.ph);
     if (snap.q) {

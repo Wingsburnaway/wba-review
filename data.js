@@ -485,7 +485,7 @@ window.WBA_DATA = (() => {
 
 
 
-  const MEMBERS = ["Rob", "Gary", "Eddie", "Daniel", "Tony", "Chris"];
+  const MEMBERS = ["Rob", "Daniel", "Tony"];
 
   const PHASES = [
     { id: "pre", name: "Pre-production", stages: ["Suno demo", "Logic import", "Drum demo", "Click / guide"] }, /* Nov 11, 2026 (Rob): Vocal demo + Keys demo scratched; drums are the only demo before drum tracking. */
@@ -780,11 +780,20 @@ window.WBA_DATA = (() => {
     { id: "on-the-rocks", line: "Take us on the rocks" }
   ];
 
-  const STRUCK = new Set(["orion", "move-me", "why-should-i-be-surprised", "meteorites"]);
+  /* Songs nobody picked (Rob, Daniel, Tony lists). Stay in the catalog with
+     archived: true — they render in Archive only, not the tracker or playlist.
+     orion, move-me, why-should-i-be-surprised, and meteorites were previously
+     hidden; they now sit in Archive with the other unselected songs. */
+  const ARCHIVE_IDS = new Set([
+    "opposite-day", "why-should-i-be-surprised", "orion", "move-me",
+    "stuffed-animal", "ticket-to-hell", "meteorites", "out",
+    "down", "on-the-rocks", "just-a-beautiful-mess", "hollywood-has-fallen"
+  ]);
   const META = {"when-the-love-runs-out": ["2009", "Drop C", "Moving Forward"], "edges-of-earth": ["2011", "Drop C", "Edges of Earth"], "opposite-day": ["2014", "E", "Opposite Day"], "find-yourself": ["2017", "E", "Find Yourself"], "the-alone": ["2010", "E", "The Alone"], "living-again": ["2020", "E", "Living Again"], "why-should-i-be-surprised": ["2013", "7-String B", "Why Should I Be Surprised"], "the-getaway-theme": ["2009", "Drop C", "City of Distant Sirens"], "wild-heart": ["2019", "E", "Wild"], "moon": ["2021", "E", "Moon"], "sweet-sweet-love": ["2011", "Drop C", "Sweet Sweet Love"], "dirty-talk": ["2021", "Drop C", "Dirty Talk"], "talk-in-my-sleep": ["2011", "7-String Bb", "Talk in My Sleep"], "future-tripper": ["2020", "E", "Future Tripper"], "analog-exe": ["2025", "E", "Analog.EXE"], "stuffed-animal": ["2021", "E", "Stuffed Animal"], "ticket-to-hell": ["2023", "Drop C", "Sour"], "big-bang": ["2021", "Drop C", "EggNog"], "meteorites": ["2022", "E", "Meteorites"], "out": ["2023", "E", "Out"], "solarace": ["2009", "Drop C", "Solarace"], "down": ["2022", "D", "Orion"], "on-the-rocks": ["2010", "7-String Bb", "On the Rocks"], "just-a-beautiful-mess": ["2008", "Drop D", "Angel"], "hollywood-has-fallen": ["2020", "7-String Bb", "Hollywood Has Fallen"]};
-  for (let i = songs.length - 1; i >= 0; i--) if (STRUCK.has(songs[i].id)) songs.splice(i, 1);
+  let activeN = 0;
   songs.forEach((s, i) => {
-    s.n = i + 1;
+    s.archived = ARCHIVE_IDS.has(s.id);
+    s.n = s.archived ? i + 1 : ++activeN;
     const m = META[s.id] || [];
     s.year = m[0] || "TBD";
     s.tuning = m[1] || "TBD";
