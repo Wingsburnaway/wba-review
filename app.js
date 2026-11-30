@@ -1,5 +1,5 @@
 (function () {
-  const { MEMBERS, PHASES, VOX, SONGS: ALL_SONGS, CHAT_LYRICS_NOTE, THEMES, ALBUM_SUMMARY, HERO_LINES, NEXT_UP, TIER_META } = window.WBA_DATA;
+  const { MEMBERS, PHASES, VOX, SONGS: ALL_SONGS, CHAT_LYRICS_NOTE, THEMES, ALBUM_SUMMARY, HERO_LINES, NEXT_UP, TIER_META, SCHEDULE } = window.WBA_DATA;
   const SONGS = ALL_SONGS.filter((s) => !s.archived);
   const ARCHIVED = ALL_SONGS.filter((s) => s.archived);
   const NSTAGES = PHASES.reduce((n, p) => n + p.stages.length, 0);
@@ -88,6 +88,67 @@
     root.hidden = false;
     root.innerHTML = `<div class="next-up-k">Next up</div>
       <ul class="next-up-list">${items.map((it) => `<li>${esc(it.title)}</li>`).join("")}</ul>`;
+  }
+  function chicagoDay(d) {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  }
+  function scheduleStatus(item, today) {
+    if (!item.start || today < item.start) return "upcoming";
+    if (item.end && today > item.end) return "done";
+    return "in-progress";
+  }
+  const SCHED_ST = { upcoming: "Upcoming", "in-progress": "In progress", done: "Done" };
+  function scheduleSongs(ids, label) {
+    if (!ids || !ids.length) return "";
+    const chips = ids.map((id) => {
+      const s = byId(id);
+      const title = s ? s.title : id;
+      return s
+        ? `<li><button type="button" data-goto="${esc(s.id)}">${esc(title)}</button></li>`
+        : `<li><span>${esc(title)}</span></li>`;
+    }).join("");
+    return `<div class="sched-songs-wrap">${label ? `<p class="sched-songs-k">${esc(label)}</p>` : ""}<ul class="sched-songs">${chips}</ul></div>`;
+  }
+  function scheduleContent(item) {
+    const items = item.content || [];
+    if (!items.length) return "";
+    const k = item.session ? "Content plan" : "Content";
+    return `<details class="sched-content">
+      <summary>${k}</summary>
+      <p class="note">Starting draft — the band will refine this.</p>
+      <ul>${items.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>
+    </details>`;
+  }
+  function paintSchedule() {
+    const root = $("#schedule-sec");
+    if (!root) return;
+    const items = SCHEDULE || [];
+    if (!items.length) { root.hidden = true; root.innerHTML = ""; return; }
+    const today = chicagoDay(new Date());
+    root.hidden = false;
+    const rows = items.map((item) => {
+      const st = scheduleStatus(item, today);
+      const place = item.place ? `<p class="sched-place">${esc(item.place)}</p>` : "";
+      const hours = item.hours ? `<p class="sched-hours">${esc(item.hours)}</p>` : "";
+      const flags = `<div class="sched-flags"><span class="sched-st ${st}">${SCHED_ST[st]}</span>${item.tentative ? `<span class="sched-tent">Tentative</span>` : ""}</div>`;
+      const mainSongs = scheduleSongs(item.songIds, item.songIdsLabel || "");
+      const moreSongs = scheduleSongs(item.songIdsMore, item.songIdsMoreLabel || "As time allows");
+      return `<li class="sched-item ${st}${item.tentative ? " is-tent" : ""}" id="sched-${esc(item.id)}">
+        <div class="sched-when"><span>${esc(item.when)}</span></div>
+        <div class="sched-body">
+          ${flags}
+          <h3>${esc(item.title)}</h3>
+          ${place}${hours}
+          <p class="sched-copy">${esc(item.body)}</p>
+          ${mainSongs}${moreSongs}
+          ${scheduleContent(item)}
+        </div>
+      </li>`;
+    }).join("");
+    root.innerHTML = `<p class="kicker">Schedule</p>
+      <h2 class="sched-title">December 2026 – April 2027</h2>
+      <p class="lead">A working calendar from pre-production through a possible April Nashville trip. Status updates on its own from today's date. Content plans under each session are a starting draft the band will refine.</p>
+      <ol class="sched">${rows}</ol>`;
   }
   const KEEP_MS = 30 * 24 * 60 * 60 * 1000; // stay signed in 30 days
   function loadUser() {
@@ -1063,6 +1124,7 @@
   $("#song-count").textContent = String(SONGS.length);
   startCountdown();
   paintNextUp();
+  paintSchedule();
 
   Promise.all([window.WBAStorage.getAll(), window.WBAStorage.getStages()]).catch(() => [{}, {}]).then(([rev, stg]) => {
     reviews = rev || {};

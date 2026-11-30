@@ -506,3 +506,43 @@ thead th[aria-sort=ascending] .arr,thead th[aria-sort=descending] .arr{opacity:1
 .archive-sec .acc{border-top:0}
 .archive-sec .acc-h .no{min-width:0}
 .archive-sec .lead{margin-top:4px}
+
+
+/* SCHEDULE — Dec 2026–Apr 2027 timeline, under the summary stats */
+.sched-sec{margin:8px 0 36px;padding-top:8px}
+.sched-sec[hidden]{display:none}
+.sched-title{margin:0 0 8px;font:900 clamp(20px,3vw,28px)/1.1 var(--sans);text-transform:uppercase;letter-spacing:.04em}
+.sched{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.sched-item{display:grid;grid-template-columns:minmax(120px,160px) 1fr;gap:10px 22px;padding:18px 0 20px;border-bottom:1px solid var(--ink);align-items:start}
+.sched-when{font:900 11px/1.35 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ox);padding-top:4px}
+.sched-body h3{margin:0 0 6px;font:900 16px/1.2 var(--sans);text-transform:uppercase}
+.sched-place,.sched-hours{margin:0 0 4px;font:12px/1.4 var(--body);color:var(--mute)}
+.sched-copy{margin:8px 0 0;max-width:70ch}
+.sched-flags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.sched-st,.sched-tent{display:inline-block;font:900 9px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;padding:5px 8px;border:1px solid var(--ink)}
+.sched-st.upcoming{color:var(--mute);border-color:#9d988d}
+.sched-st.in-progress{background:var(--ox);border-color:var(--ox);color:var(--bone)}
+.sched-st.done{background:var(--ink);border-color:var(--ink);color:var(--bone)}
+.sched-tent{border-color:var(--ox);color:var(--ox)}
+.sched-songs-wrap{margin:12px 0 0}
+.sched-songs-k{margin:0 0 6px;font:900 9px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ox)}
+.sched-songs{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.sched-songs li{margin:0}
+.sched-songs button,.sched-songs span{all:unset;box-sizing:border-box;display:inline-block;border:1px solid var(--ink);padding:5px 8px;font:900 10px/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase;background:#fff}
+.sched-songs button{cursor:pointer}
+.sched-songs button:hover{background:var(--ink);color:var(--bone);border-color:var(--ink)}
+.sched-songs button:focus-visible{outline:3px solid var(--ox);outline-offset:2px}
+.sched-content{margin:14px 0 0;border-top:1px solid #e1ddd2;padding-top:8px}
+.sched-content summary{cursor:pointer;font:900 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;list-style:none}
+.sched-content summary::-webkit-details-marker{display:none}
+.sched-content summary:hover{color:var(--ox)}
+.sched-content summary::after{content:" +";color:var(--ox)}
+.sched-content[open] summary::after{content:" –"}
+.sched-content .note{margin:8px 0 6px}
+.sched-content ul{margin:0;padding:0 0 0 18px;max-width:72ch}
+.sched-content li{margin:0 0 6px;font-size:14px;line-height:1.45}
+@media(max-width:700px){
+  .sched-item{grid-template-columns:1fr;gap:6px;padding:16px 0 18px}
+  .sched-when{padding-top:0}
+  .sched-songs button,.sched-songs span{padding:6px 9px}
+}

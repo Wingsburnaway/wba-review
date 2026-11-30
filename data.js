@@ -804,6 +804,146 @@ window.WBA_DATA = (() => {
   const NEXT_UP = [
     { id: "conference-call", title: "Conference Call to Discuss Songs" }
   ];
+
+  /* Working calendar, Dec 2026–Apr 2027 (Rob t211u). Status is computed in the UI
+     from start/end dates. content arrays are a starting draft the band will refine.
+     songIds are looked up against SONGS so titles stay in sync. */
+  const SCHEDULE = [
+    {
+      id: "2026-12-pre-t3",
+      when: "December 2026",
+      start: "2026-12-01",
+      end: "2026-12-31",
+      title: "Pre-production · Tier 3",
+      body: "Pre-production on the eight songs all three of us put on our lists.",
+      tentative: false,
+      session: false,
+      songIds: ["big-bang", "dirty-talk", "edges-of-earth", "find-yourself", "future-tripper", "living-again", "sweet-sweet-love", "the-alone"],
+      songIdsLabel: "Tier 3",
+      content: [
+        "Demo snippets of each Tier 3 song for the band and for socials.",
+        "Phone clips from rehearsal or work-in-progress sessions.",
+        "Start a shared February shot list and a folder for stills and video."
+      ]
+    },
+    {
+      id: "2027-01-pre-t21",
+      when: "January 2027",
+      start: "2027-01-01",
+      end: "2027-01-31",
+      title: "Pre-production · Tiers 2 and 1",
+      body: "Pre-production on the remaining nine songs — the four on two lists and the five on one.",
+      tentative: false,
+      session: false,
+      songIds: ["talk-in-my-sleep", "when-the-love-runs-out", "wild-heart", "zombie-stomp", "analog-exe", "moon", "nameless", "the-getaway-theme", "solarace"],
+      songIdsLabel: "Tiers 2 and 1",
+      content: [
+        "Demo snippets of the Tier 2 and Tier 1 songs as they come together.",
+        "Rehearsal or work-in-progress clips.",
+        "Update the February shot list now that all 17 songs are in pre-production."
+      ]
+    },
+    {
+      id: "2027-02-hendyamps",
+      when: "February 2–4, 2027",
+      start: "2027-02-02",
+      end: "2027-02-04",
+      title: "Tracking at Hendyamps Studio",
+      place: "Hendyamps Studio, Richmond, TX",
+      hours: "Feb 2: 8:30 AM–2:30 PM CT · Feb 3–4: 10:30 AM–2:30 PM CT",
+      body: "Track what we can of the 17. Goal: all eight Tier 3 songs, plus as many of the other nine as time allows this time around.",
+      tentative: false,
+      session: true,
+      songIds: ["big-bang", "dirty-talk", "edges-of-earth", "find-yourself", "future-tripper", "living-again", "sweet-sweet-love", "the-alone"],
+      songIdsLabel: "Track first · Tier 3",
+      songIdsMore: ["talk-in-my-sleep", "when-the-love-runs-out", "wild-heart", "zombie-stomp", "analog-exe", "moon", "nameless", "the-getaway-theme", "solarace"],
+      songIdsMoreLabel: "As time allows",
+      content: [
+        "Behind-the-scenes video across all three days: load-in, tracking, downtime.",
+        "Drum-cam angles: overhead, kick POV, and a wide room shot, plus kit and room cutaways.",
+        "Photo stills for socials: setup, tracking, playback, and the studio exterior.",
+        "Short-form vertical clips (TikTok, Reels, Shorts) of count-ins, takes, and punch-ins — a TikTok hit is a 2027 goal.",
+        "A short studio-tour or gear walk of Hendyamps.",
+        "Interview or talking-head soundbites between takes.",
+        "Playback reaction moments when a take lands.",
+        "Gear and crew: assign who films so the band isn't also the only camera; phone gimbal; a mic for talking heads; simple lighting; release forms; a shot list per song, starting with the eight Tier 3 titles."
+      ]
+    },
+    {
+      id: "2027-02-drum-comping",
+      when: "Mid-February 2027",
+      start: "2027-02-10",
+      end: "2027-02-20",
+      title: "Drum comping",
+      body: "Comp the Hendyamps drum tracks while they're still fresh.",
+      tentative: false,
+      session: true,
+      content: [
+        "Over-the-shoulder or screen-capture of the comp.",
+        "A short before/after of a raw take versus the comp.",
+        "A talking-head on what we're listening for when we pick takes.",
+        "A few stills of the session for socials.",
+        "Gear: screen capture, a phone on a stand, and a talking-head mic if we sit down for a clip. Lighter than the tracking days — capture the process, not a full shoot."
+      ]
+    },
+    {
+      id: "2027-02-guitar-nashville",
+      when: "Late February 2027",
+      start: "2027-02-21",
+      end: "2027-02-28",
+      title: "Extra guitar production",
+      place: "Nashville",
+      body: "Extra guitar production for the record, during Rob's Nashville mixing trip.",
+      tentative: false,
+      session: true,
+      content: [
+        "Behind-the-scenes of the guitar overdubs and production.",
+        "Close-ups of hands, pedals, and amps.",
+        "Vertical clips of a riff, layer, or solo take for TikTok, Reels, and Shorts.",
+        "Talking-head with Rob on the guitar parts being added.",
+        "Photo stills of the room and setup.",
+        "Gear and crew: who films; phone gimbal; talking-head mic; lighting; release forms if anyone else is in frame; a short shot list for the parts being tracked."
+      ]
+    },
+    {
+      id: "2027-03-houston",
+      when: "March 2027",
+      start: "2027-03-01",
+      end: "2027-03-31",
+      title: "Houston-based sessions",
+      place: "Houston",
+      body: "Home-base sessions for background vocals, Daniel's ideas, and keys.",
+      tentative: false,
+      session: true,
+      content: [
+        "Behind-the-scenes of the BG vocal, keys, and ideas sessions.",
+        "Tight shots of the vocal booth, keys, and the Houston room.",
+        "Vertical clips of a hook, a BG stack, or a keys part.",
+        "Talking-head with Daniel on the ideas being tried.",
+        "Playback reactions when a stack or keys part lands.",
+        "Gear and crew: who films; phone gimbal; a mic for talking heads; simple lighting; release forms; a shot list per song or part.",
+        "Lean into a home-base session feel, distinct from the Hendyamps days."
+      ]
+    },
+    {
+      id: "2027-04-nashville",
+      when: "April 2027",
+      start: "2027-04-01",
+      end: "2027-04-30",
+      title: "Nashville trip · more tracking and content",
+      place: "Nashville",
+      body: "Another Nashville trip for more tracking, plus a real block of time for content.",
+      tentative: true,
+      session: true,
+      content: [
+        "Block actual time for a content day, not only leftover clips from tracking.",
+        "Behind-the-scenes of whatever we track, plus sit-down interviews and talking-head follow-ups from earlier sessions.",
+        "Short-form vertical clips and stills to fill any gaps from February and March.",
+        "A shot list for remaining songs and any content still needed.",
+        "Gear and crew: who films; gimbal; talking-head mics; lighting; release forms."
+      ]
+    }
+  ];
   const META = {"when-the-love-runs-out": ["2009", "Drop C", "Moving Forward"], "edges-of-earth": ["2011", "Drop C", "Edges of Earth"], "opposite-day": ["2014", "E", "Opposite Day"], "find-yourself": ["2017", "E", "Find Yourself"], "the-alone": ["2010", "E", "The Alone"], "living-again": ["2020", "E", "Living Again"], "why-should-i-be-surprised": ["2013", "7-String B", "Why Should I Be Surprised"], "the-getaway-theme": ["2009", "Drop C", "City of Distant Sirens"], "wild-heart": ["2019", "E", "Wild"], "moon": ["2021", "E", "Moon"], "sweet-sweet-love": ["2011", "Drop C", "Sweet Sweet Love"], "dirty-talk": ["2021", "Drop C", "Dirty Talk"], "talk-in-my-sleep": ["2011", "7-String Bb", "Talk in My Sleep"], "future-tripper": ["2020", "E", "Future Tripper"], "analog-exe": ["2025", "E", "Analog.EXE"], "stuffed-animal": ["2021", "E", "Stuffed Animal"], "ticket-to-hell": ["2023", "Drop C", "Sour"], "big-bang": ["2021", "Drop C", "EggNog"], "meteorites": ["2022", "E", "Meteorites"], "out": ["2023", "E", "Out"], "solarace": ["2009", "Drop C", "Solarace"], "down": ["2022", "D", "Orion"], "on-the-rocks": ["2010", "7-String Bb", "On the Rocks"], "just-a-beautiful-mess": ["2008", "Drop D", "Angel"], "hollywood-has-fallen": ["2020", "7-String Bb", "Hollywood Has Fallen"]};
   songs.forEach((s) => {
     s.archived = ARCHIVE_IDS.has(s.id);
@@ -831,5 +971,5 @@ window.WBA_DATA = (() => {
   archived.forEach((s, i) => { s.n = i + 1; });
   songs.splice(0, songs.length, ...active, ...archived);
 
-  return { MEMBERS, PHASES, VOX, SONGS: songs, THEMES, ALBUM_SUMMARY, HERO_LINES, CHAT_LYRICS_NOTE: CHAT, NEXT_UP, TIER_META };
+  return { MEMBERS, PHASES, VOX, SONGS: songs, THEMES, ALBUM_SUMMARY, HERO_LINES, CHAT_LYRICS_NOTE: CHAT, NEXT_UP, TIER_META, SCHEDULE };
 })();
