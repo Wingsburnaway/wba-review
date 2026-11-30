@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Special+Elite&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202611301650">
+<link rel="stylesheet" href="styles.css?v=202611301700">
 <link rel="stylesheet" href="lyric-cards.css?v=202611191400">
 </head>
 <body class="locked">
@@ -81,6 +81,7 @@
         <div class="cd-body" id="cd-body"></div>
         <img class="cd-emblem" src="assets/emblem-ghost.png?v=202611131200" width="512" height="600" alt="Ghost of Icarus emblem">
       </div>
+      <div class="next-up" id="next-up" hidden></div>
     </div>
   </header>
   <div class="cut" aria-hidden="true"></div>
@@ -100,10 +101,10 @@
   <footer>Wings Burn Away · Exit Us · reviews and stage checks are shared with the band.</footer>
 </div>
 
-<script src="data.js?v=202611301650"></script>
+<script src="data.js?v=202611301700"></script>
 <script src="lyric-cards.js?v=202611191400"></script>
 <script src="storage.js?v=202611131200"></script>
-<script src="app.js?v=202611301650"></script>
+<script src="app.js?v=202611301700"></script>
 <script>
   document.getElementById("song-count-stat").textContent = window.WBA_DATA.SONGS.filter(function (s) { return !s.archived; }).length;
 </script>

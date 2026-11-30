@@ -1,5 +1,5 @@
 (function () {
-  const { MEMBERS, PHASES, VOX, SONGS: ALL_SONGS, CHAT_LYRICS_NOTE, THEMES, ALBUM_SUMMARY, HERO_LINES } = window.WBA_DATA;
+  const { MEMBERS, PHASES, VOX, SONGS: ALL_SONGS, CHAT_LYRICS_NOTE, THEMES, ALBUM_SUMMARY, HERO_LINES, NEXT_UP, TIER_META } = window.WBA_DATA;
   const SONGS = ALL_SONGS.filter((s) => !s.archived);
   const ARCHIVED = ALL_SONGS.filter((s) => s.archived);
   const NSTAGES = PHASES.reduce((n, p) => n + p.stages.length, 0);
@@ -19,6 +19,7 @@
     return null;
   };
   const defaultSt = (stage, song) => {
+    if (song.staticDone && song.staticDone.indexOf(stage) !== -1) return "done";
     if (stage === "Suno demo") return song.suno === "done" ? "done" : "unc";
     if (stage === "Logic import") return (song.instrumental || (song.media && (song.media.logic || song.media.inst))) ? "done" : "unc";
     if (stage === "Click / guide") return song.media && song.media.click ? "done" : "unc";
@@ -102,6 +103,15 @@
     const run = () => { if (!tickCountdown()) clearInterval(tid); };
     run();
     const tid = setInterval(run, 1000);
+  }
+  function paintNextUp() {
+    const root = $("#next-up");
+    if (!root) return;
+    const items = NEXT_UP || [];
+    if (!items.length) { root.hidden = true; root.innerHTML = ""; return; }
+    root.hidden = false;
+    root.innerHTML = `<div class="next-up-k">Next up</div>
+      <ul class="next-up-list">${items.map((it) => `<li>${esc(it.title)}</li>`).join("")}</ul>`;
   }
   const KEEP_MS = 30 * 24 * 60 * 60 * 1000; // stay signed in 30 days
   function loadUser() {
@@ -192,13 +202,21 @@
     return list;
   }
   function tableRows() {
-    return sortedSongs().map((s) => {
+    const out = [];
+    let lastTier = null;
+    sortedSongs().forEach((s) => {
+      if (sortBy.key === "n" && s.tier && s.tier !== lastTier) {
+        lastTier = s.tier;
+        const meta = (TIER_META && TIER_META[s.tier]) || {};
+        out.push(`<tr class="tier-row" data-tier="${s.tier}"><td colspan="99">${esc(meta.head || ("Tier " + s.tier))}</td></tr>`);
+      }
       const tly = songTally(reviews[s.id]);
       const scoreCell = tly.votes ? (seesAll() ? `${fmtAvg(tly.avg)} <span class="muted">· ${tly.votes}</span>` : `${fmtAvg(tly.avg)} <span class="muted">· you</span>`) : "—";
-      return `<tr data-song="${esc(s.title.toLowerCase())}"><td class="song"><button type="button" data-goto="${s.id}" aria-label="Open song card: ${esc(s.title)}"><span class="i">${String(s.n).padStart(2, "0")}</span>${esc(s.title)}</button></td><td class="score-col">${scoreCell}</td>${PHASES.map((p) => p.stages.map((x, i) =>
+      out.push(`<tr data-song="${esc(s.title.toLowerCase())}" data-tier="${s.tier || ""}"><td class="song"><button type="button" data-goto="${s.id}" aria-label="Open song card: ${esc(s.title)}"><span class="i">${String(s.n).padStart(2, "0")}</span>${esc(s.title)}</button></td><td class="score-col">${scoreCell}</td>${PHASES.map((p) => p.stages.map((x, i) =>
         `<td data-c="${p.id}" class="${i ? "" : "grp"} ${VOX.has(x) ? "dim" : ""}">${mk(st(x, s))}</td>`
-      ).join("")).join("")}</tr>`;
-    }).join("");
+      ).join("")).join("")}</tr>`);
+    });
+    return out.join("");
   }
   function grid() {
     return `<div class="controls" role="search"><label class="sr" for="q">Search songs</label><input id="q" type="search" placeholder="Search songs…" autocomplete="off">
@@ -293,8 +311,22 @@
 
 
   /* ---------- Audio: one shared engine for card mini players + Playlist ---------- */
-  const PLAYLIST = SONGS.filter((s) => s.media && s.media.main && s.media.main.stream);
-  const NOAUDIO = SONGS.filter((s) => !(s.media && s.media.main && s.media.main.stream));
+  const ALL_PLAYABLE = SONGS.filter((s) => s.media && s.media.main && s.media.main.stream);
+  const ALL_NOAUDIO = SONGS.filter((s) => !(s.media && s.media.main && s.media.main.stream));
+  const PL_TIER_KEY = "wba-exit-us-pl-tiers";
+  function loadPlTiers() {
+    try {
+      const v = JSON.parse(localStorage.getItem(PL_TIER_KEY) || "null");
+      if (v && typeof v === "object") {
+        return { 3: v[3] !== false, 2: v[2] !== false, 1: v[1] !== false };
+      }
+    } catch (e) {}
+    return { 3: true, 2: true, 1: true };
+  }
+  let plTiers = loadPlTiers();
+  const savePlTiers = () => { try { localStorage.setItem(PL_TIER_KEY, JSON.stringify(plTiers)); } catch (e) {} };
+  const activePlaylist = () => ALL_PLAYABLE.filter((s) => plTiers[s.tier]);
+  const skippedSongs = () => ALL_NOAUDIO.filter((s) => plTiers[s.tier]);
   const audio = new Audio();
   audio.preload = "none";
   const durs = {};
@@ -333,11 +365,13 @@
     playSong(id);
   }
   function step(dir) {
-    if (!PLAYLIST.length) return;
-    let i = PLAYLIST.findIndex((s) => s.id === curId);
+    const list = activePlaylist();
+    if (!list.length) return;
+    let i = list.findIndex((s) => s.id === curId);
     if (dir < 0 && curId && audio.currentTime > 3) { audio.currentTime = 0; return; }
-    i = i < 0 ? 0 : (i + dir + PLAYLIST.length) % PLAYLIST.length;
-    playSong(PLAYLIST[i].id, true);
+    if (i < 0) i = dir < 0 ? list.length - 1 : 0;
+    else i = (i + dir + list.length) % list.length;
+    playSong(list[i].id, true);
   }
   function seekFrac(f) {
     if (!curId || !isFinite(audio.duration)) return;
@@ -364,7 +398,11 @@
     const s = curId ? byId(curId) : null;
     pl.classList.toggle("playing", playing);
     $("#pl-title").textContent = s ? s.title : "Press play to start the album";
-    $("#pl-sub").textContent = s ? `Track ${String(PLAYLIST.indexOf(s) + 1).padStart(2, "0")} of ${PLAYLIST.length} · ${s.media.main.name}` : `${PLAYLIST.length} tracks · originals only · in album order`;
+    const list = activePlaylist();
+    const idx = s ? list.findIndex((x) => x.id === s.id) : -1;
+    if (s && idx >= 0) $("#pl-sub").textContent = `Track ${String(idx + 1).padStart(2, "0")} of ${list.length} · ${s.media.main.name}`;
+    else if (s) $("#pl-sub").textContent = `${s.media.main.name} · not in the selected tiers`;
+    else $("#pl-sub").textContent = `${list.length} track${list.length === 1 ? "" : "s"} · originals only · in list order`;
     const tg = $("#pl-toggle");
     tg.innerHTML = playing ? ICON.pause : ICON.play;
     tg.setAttribute("aria-label", playing ? "Pause" : "Play");
@@ -395,9 +433,46 @@
       <div class="mp-bar" data-mpseek="${esc(s.id)}" role="presentation"><i></i></div>
       <span class="mp-t">Original</span></div>`;
   }
+  function playlistRows() {
+    return activePlaylist().map((s, i) => `<li><button type="button" data-plrow="${esc(s.id)}" aria-current="false"><span class="i">${String(i + 1).padStart(2, "0")}</span><span class="t">${esc(s.title)}</span><span class="d"></span></button></li>`).join("");
+  }
+  function playlistSkipped() {
+    const skipped = skippedSongs();
+    return skipped.length ? `<p class="note pl-skip" id="pl-skipped">Not in the playlist yet (no streamable file on a shared link): ${skipped.map((s) => esc(s.title)).join(", ")}.</p>` : `<p class="note pl-skip" id="pl-skipped" hidden></p>`;
+  }
+  function playlistToggles() {
+    return `<div class="pl-tiers" role="group" aria-label="Include score tiers in the playlist">${[3, 2, 1].map((t) => {
+      const meta = (TIER_META && TIER_META[t]) || {};
+      const on = !!plTiers[t];
+      return `<label class="pl-tier${on ? " on" : ""}"><input type="checkbox" data-pl-tier="${t}" ${on ? "checked" : ""}> <span>Tier ${t}</span><small>${esc(meta.blurb || "")}</small></label>`;
+    }).join("")}</div>`;
+  }
+  function applyPlaylistTiers() {
+    const list = $("#pl .pl-list");
+    if (list) list.innerHTML = playlistRows();
+    const empty = $("#pl-empty");
+    if (empty) empty.hidden = activePlaylist().length > 0;
+    const skipped = $("#pl-skipped");
+    if (skipped) {
+      const html = playlistSkipped();
+      skipped.outerHTML = html;
+    }
+    $$("#pl [data-pl-tier]").forEach((box) => {
+      const t = Number(box.dataset.plTier);
+      box.checked = !!plTiers[t];
+      const lab = box.closest(".pl-tier");
+      if (lab) lab.classList.toggle("on", !!plTiers[t]);
+    });
+    const n = activePlaylist().length;
+    const m = `${n} tracks · originals`;
+    $$('[data-sec="playlist"]').forEach((el) => {
+      const slot = el.querySelector(".ss, .m");
+      if (slot) slot.textContent = m;
+    });
+    syncAudioUI();
+  }
   function playlist() {
-    const rows = PLAYLIST.map((s, i) => `<li><button type="button" data-plrow="${esc(s.id)}" aria-current="false"><span class="i">${String(i + 1).padStart(2, "0")}</span><span class="t">${esc(s.title)}</span><span class="d"></span></button></li>`).join("");
-    const skipped = NOAUDIO.length ? `<p class="note pl-skip">Not in the playlist yet (no streamable file on a shared link): ${NOAUDIO.map((s) => esc(s.title)).join(", ")}.</p>` : "";
+    const list = activePlaylist();
     return `<div class="pl" id="pl">
       <div class="pl-deck">
         <img class="pl-em" src="assets/emblem-w.png?v=202611110328" alt="" width="600" height="593">
@@ -409,9 +484,11 @@
         </div>
       </div>
       <div class="pl-seek"><span id="pl-cur">0:00</span><input type="range" id="pl-range" min="0" max="1000" value="0" step="1" aria-label="Seek"><span id="pl-dur">–:––</span></div>
-      <ol class="pl-list">${rows}</ol>
-      ${skipped}
-      <p class="note">Full versions only — click and instrumental files live in each song card's Downloads. Streams from the band Dropbox; first play of a track can take a second to buffer.</p>
+      ${playlistToggles()}
+      <ol class="pl-list">${playlistRows()}</ol>
+      <p class="note pl-empty" id="pl-empty"${list.length ? " hidden" : ""}>No tracks in the selected tiers.</p>
+      ${playlistSkipped()}
+      <p class="note">Full versions only — click and instrumental files live in each song card's Downloads. Streams from the band Dropbox; first play of a track can take a second to buffer. Use the tier toggles to include or leave out songs scored 3, 2, or 1.</p>
     </div>`;
   }
 
@@ -430,7 +507,8 @@
         <div><dt>Demo title</dt><dd>${esc(s.demoTitle || "TBD")}</dd></div>
       </dl>
       ${miniPlayer(s)}
-      <div class="tally">${esc(songTally(entries).votes ? (seesAll() ? "Band score  " : "Your score  ") + songTally(entries).text : (seesAll() ? "No scores yet" : "You haven't scored this yet"))}</div>
+      ${s.tier ? `<div class="band-score">Band score ${s.tier} · ${esc(((TIER_META && TIER_META[s.tier]) || {}).blurb || "")}</div>` : ""}
+      <div class="tally">${esc(songTally(entries).votes ? (seesAll() ? "Member scores  " : "Your score  ") + songTally(entries).text : (seesAll() ? "No member scores yet" : "You haven't scored this yet"))}</div>
       ${PHASES.map((p) => `<div class="barl"><span>${p.name}</span><span>${pct(s, p) ? pct(s, p) + "% confirmed" : "Unknown"}</span></div><div class="bar" role="img" aria-label="${p.name}: ${pl(s, p)}"><i style="width:${pct(s, p)}%"></i></div>`).join("")}
       ${lc ? `<div class="lyr-row"><button type="button" class="lyr-btn" data-lyric="${esc(s.id)}" aria-haspopup="dialog">Lyrics</button></div>` : `<details class="brk"><summary>Lyrics</summary>${lyricsBlock(s)}</details>`}
       <details class="brk"><summary>Downloads</summary>
@@ -451,14 +529,24 @@
   }
 
   function cards(reviews) {
+    const bits = [];
+    let lastTier = null;
+    SONGS.forEach((s) => {
+      if (s.tier && s.tier !== lastTier) {
+        lastTier = s.tier;
+        const meta = (TIER_META && TIER_META[s.tier]) || {};
+        bits.push(`<h3 class="tier-head">${esc(meta.head || ("Tier " + s.tier))}</h3>`);
+      }
+      bits.push(card(s, reviews));
+    });
     return `<p class="lead">Tap Lyrics on a card to open its lyric card. Open any other breakout for downloads, reviews, or the pipeline. Bars fill with confirmed work only — empty means unknown, not zero.${user === "Rob" ? " As Rob, you can check stages off in the pipeline breakout; each check is logged like a review." : ""}</p>
-      <div class="songs" id="cards">${SONGS.map((s) => card(s, reviews)).join("")}</div>`;
+      <div class="songs" id="cards">${bits.join("")}</div>`;
   }
 
   function phase(p) {
     const nSongs = SONGS.length;
     const d = p.id === "pre"
-      ? `Suno demo is confirmed for ${countDone("Suno demo")} of ${nSongs} songs. Logic import is confirmed for ${countDone("Logic import")} of ${nSongs} songs (from an instrumental on file, or a check). Other pre-production stages stay unknown until they're checked.`
+      ? `Suno demo is confirmed for ${countDone("Suno demo")} of ${nSongs} songs. Logic import is confirmed for ${countDone("Logic import")} of ${nSongs} songs, and Click / guide for ${countDone("Click / guide")} of ${nSongs}. Other pre-production stages stay unknown until they're checked.`
       : p.id === "prod"
         ? "Vocals and vocal edits are on hold until the new singer is chosen, but can still be checked off. Everything else is unknown until checked."
         : "Mix, stereo masters and Atmos mixes follow production lock. Status is unknown until checked.";
@@ -480,7 +568,7 @@
 
   /* Artwork / brand showcase (Nov 11, 2026): only existing site art. Lyric thumbs open the lyric card. */
   function ART() {
-    const cards = (window.WBA_CARDS || []).map((c) => ALL_SONGS.find((x) => x.id === c.id)).filter(Boolean).sort((a, b) => a.n - b.n);
+    const cards = (window.WBA_CARDS || []).map((c) => ALL_SONGS.find((x) => x.id === c.id)).filter(Boolean).sort((a, b) => ((a.archived ? 1 : 0) - (b.archived ? 1 : 0)) || (a.n - b.n));
     const P = window.WBA_PALETTES || {};
     const thumbs = cards.map((s) => {
       const c = window.WBA_CARDS.find((x) => x.id === s.id);
@@ -558,7 +646,7 @@
   const SECS = () => [
     { id: "all", t: "All songs — overview", m: `${SONGS.length} songs · ${NSTAGES} stages`, b: grid },
     { id: "songs", t: "Song cards", m: `${SONGS.length} cards`, b: () => cards(reviews) },
-    { id: "playlist", t: "Playlist", m: `${PLAYLIST.length} tracks · originals`, b: playlist },
+    { id: "playlist", t: "Playlist", m: `${activePlaylist().length} tracks · originals`, b: playlist },
     { id: "lyrics-overview", t: "Lyrical overview", m: `${SONGS.length} songs · ${Object.keys(THEMES || {}).length} themes`, b: lyricalOverview },
     ...PHASES.map((p) => ({ id: p.id, t: p.name, m: p.id === "pre" ? `Suno ${countDone("Suno demo")}/${SONGS.length} · Logic ${countDone("Logic import")}/${SONGS.length}` : p.id === "prod" ? "Vocals on hold" : "Unknown", b: () => phase(p) })),
     { id: "mkt", t: "Marketing", m: "10 proposed to-dos", b: () => MKT },
@@ -671,8 +759,32 @@
     if (!qEl) return;
     const q = qEl.value.trim().toLowerCase();
     let n = 0;
-    $$("#tbl tbody tr").forEach((r) => { const h = q && !r.dataset.song.includes(q); r.classList.toggle("hide", h); if (!h) n++; });
-    $$("#cards .card").forEach((c) => c.classList.toggle("hide", !!q && !c.dataset.song.includes(q)));
+    $$("#tbl tbody tr").forEach((r) => {
+      if (r.classList.contains("tier-row")) return;
+      const h = q && !(r.dataset.song || "").includes(q);
+      r.classList.toggle("hide", h);
+      if (!h) n++;
+    });
+    $$("#tbl tbody tr.tier-row").forEach((row) => {
+      let vis = 0, el = row.nextElementSibling;
+      while (el && !el.classList.contains("tier-row")) {
+        if (!el.classList.contains("hide")) vis++;
+        el = el.nextElementSibling;
+      }
+      row.classList.toggle("hide", !!q && vis === 0);
+    });
+    $$("#cards .card").forEach((c) => c.classList.toggle("hide", !!q && !(c.dataset.song || "").includes(q)));
+    const cardsRoot = $("#cards");
+    if (cardsRoot) {
+      let head = null, vis = 0;
+      [...cardsRoot.children].forEach((el) => {
+        if (el.classList.contains("tier-head")) {
+          if (head) head.classList.toggle("hide", !!q && vis === 0);
+          head = el; vis = 0;
+        } else if (el.classList.contains("card") && !el.classList.contains("hide")) vis++;
+      });
+      if (head) head.classList.toggle("hide", !!q && vis === 0);
+    }
     const cnt = $("#cnt");
     if (cnt) cnt.textContent = q ? `${n} of ${SONGS.length} songs` : "";
   }
@@ -752,10 +864,10 @@
     const p = e.target.closest("[data-ph]");
     if (p) { setPh(p.dataset.ph); return; }
     if (e.target.id === "csv") {
-      const rows = [["Song", "Year written", "Tuning", seesAll() ? "Score" : "Your score", seesAll() ? "Votes" : "", ...PHASES.flatMap((p) => p.stages.map((s) => p.name + ": " + s))]];
+      const rows = [["Song", "Band score", "Year written", "Tuning", seesAll() ? "Member score" : "Your score", seesAll() ? "Votes" : "", ...PHASES.flatMap((p) => p.stages.map((s) => p.name + ": " + s))]];
       SONGS.forEach((s) => {
         const tly = songTally(reviews[s.id]);
-        rows.push([s.title, s.year, s.tuning, tly.votes ? fmtAvg(tly.avg) : "", seesAll() ? (tly.votes || "") : "", ...PHASES.flatMap((p) => p.stages.map((x) => LBL[st(x, s)]))]);
+        rows.push([s.title, s.tier || "", s.year, s.tuning, tly.votes ? fmtAvg(tly.avg) : "", seesAll() ? (tly.votes || "") : "", ...PHASES.flatMap((p) => p.stages.map((x) => LBL[st(x, s)]))]);
       });
       const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
       const a = document.createElement("a");
@@ -842,6 +954,16 @@
   }
 
   document.addEventListener("change", async (e) => {
+    const tierBox = e.target.closest("[data-pl-tier]");
+    if (tierBox) {
+      const t = Number(tierBox.dataset.plTier);
+      if (t === 1 || t === 2 || t === 3) {
+        plTiers[t] = !!tierBox.checked;
+        savePlTiers();
+        applyPlaylistTiers();
+      }
+      return;
+    }
     const box = e.target.closest("input[data-stage-song]");
     if (!box) return;
     if (user !== "Rob") { box.checked = !box.checked; return; }
@@ -855,6 +977,7 @@
   $("#storage-label").textContent = window.WBAStorage.label;
   $("#song-count").textContent = String(SONGS.length);
   startCountdown();
+  paintNextUp();
 
   Promise.all([window.WBAStorage.getAll(), window.WBAStorage.getStages()]).catch(() => [{}, {}]).then(([rev, stg]) => {
     reviews = rev || {};
