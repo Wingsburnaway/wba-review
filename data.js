@@ -780,15 +780,13 @@ window.WBA_DATA = (() => {
     { id: "on-the-rocks", line: "Take us on the rocks" }
   ];
 
-  /* Songs nobody picked (Rob, Daniel, Tony lists). Stay in the catalog with
-     archived: true — they render in Archive only, not the tracker or playlist.
-     orion, move-me, why-should-i-be-surprised, and meteorites were previously
-     hidden; they now sit in Archive with the other unselected songs. */
-  const ARCHIVE_IDS = new Set([
+  /* Songs nobody picked (Rob, Daniel, Tony lists) are Tier 0: on song cards and
+     in the playlist, but not the production overview, tracker, stats, or schedule. */
+  const TIER0_IDS = [
     "opposite-day", "why-should-i-be-surprised", "orion", "move-me",
     "stuffed-animal", "ticket-to-hell", "meteorites", "out",
     "down", "on-the-rocks", "just-a-beautiful-mess", "hollywood-has-fallen"
-  ]);
+  ];
   /* Band score = how many of the three lists (Rob, Daniel, Tony) included the song. */
   const TIER = {
     "big-bang": 3, "dirty-talk": 3, "edges-of-earth": 3, "find-yourself": 3,
@@ -796,10 +794,12 @@ window.WBA_DATA = (() => {
     "talk-in-my-sleep": 2, "when-the-love-runs-out": 2, "wild-heart": 2, "zombie-stomp": 2,
     "analog-exe": 1, "moon": 1, "nameless": 1, "the-getaway-theme": 1, "solarace": 1
   };
+  TIER0_IDS.forEach((id) => { TIER[id] = 0; });
   const TIER_META = {
     3: { blurb: "on all 3 lists", head: "Tier 3 · all three lists" },
     2: { blurb: "on 2 lists", head: "Tier 2 · two lists" },
-    1: { blurb: "on 1 list", head: "Tier 1 · one list" }
+    1: { blurb: "on 1 list", head: "Tier 1 · one list" },
+    0: { blurb: "on no lists", head: "Tier 0 · not on a list" }
   };
   const NEXT_UP = [
     { id: "conference-call", title: "Conference Call to Discuss Songs" }
@@ -946,11 +946,8 @@ window.WBA_DATA = (() => {
   ];
   const META = {"when-the-love-runs-out": ["2009", "Drop C", "Moving Forward"], "edges-of-earth": ["2011", "Drop C", "Edges of Earth"], "opposite-day": ["2014", "E", "Opposite Day"], "find-yourself": ["2017", "E", "Find Yourself"], "the-alone": ["2010", "E", "The Alone"], "living-again": ["2020", "E", "Living Again"], "why-should-i-be-surprised": ["2013", "7-String B", "Why Should I Be Surprised"], "the-getaway-theme": ["2009", "Drop C", "City of Distant Sirens"], "wild-heart": ["2019", "E", "Wild"], "moon": ["2021", "E", "Moon"], "sweet-sweet-love": ["2011", "Drop C", "Sweet Sweet Love"], "dirty-talk": ["2021", "Drop C", "Dirty Talk"], "talk-in-my-sleep": ["2011", "7-String Bb", "Talk in My Sleep"], "future-tripper": ["2020", "E", "Future Tripper"], "analog-exe": ["2025", "E", "Analog.EXE"], "stuffed-animal": ["2021", "E", "Stuffed Animal"], "ticket-to-hell": ["2023", "Drop C", "Sour"], "big-bang": ["2021", "Drop C", "EggNog"], "meteorites": ["2022", "E", "Meteorites"], "out": ["2023", "E", "Out"], "solarace": ["2009", "Drop C", "Solarace"], "down": ["2022", "D", "Orion"], "on-the-rocks": ["2010", "7-String Bb", "On the Rocks"], "just-a-beautiful-mess": ["2008", "Drop D", "Angel"], "hollywood-has-fallen": ["2020", "7-String Bb", "Hollywood Has Fallen"]};
   songs.forEach((s) => {
-    s.archived = ARCHIVE_IDS.has(s.id);
-    if (!s.archived) {
-      s.tier = TIER[s.id];
-      s.staticDone = ["Logic import", "Click / guide"];
-    }
+    s.tier = TIER[s.id];
+    if (s.tier > 0) s.staticDone = ["Logic import", "Click / guide"];
     const m = META[s.id] || [];
     s.year = m[0] || "TBD";
     s.tuning = m[1] || "TBD";
@@ -965,11 +962,8 @@ window.WBA_DATA = (() => {
   });
 
   const titleCmp = (a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base" });
-  const active = songs.filter((s) => !s.archived).sort((a, b) => (b.tier - a.tier) || titleCmp(a, b));
-  const archived = songs.filter((s) => s.archived);
-  active.forEach((s, i) => { s.n = i + 1; });
-  archived.forEach((s, i) => { s.n = i + 1; });
-  songs.splice(0, songs.length, ...active, ...archived);
+  songs.sort((a, b) => (b.tier - a.tier) || titleCmp(a, b));
+  songs.forEach((s, i) => { s.n = i + 1; });
 
   return { MEMBERS, PHASES, VOX, SONGS: songs, THEMES, ALBUM_SUMMARY, HERO_LINES, CHAT_LYRICS_NOTE: CHAT, NEXT_UP, TIER_META, SCHEDULE };
 })();
