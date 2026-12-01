@@ -589,54 +589,56 @@ window.WBA_DATA = (() => {
   ];
 
 
+  /* Theme catalog for the Lyrical overview. The UI only counts songs at the
+     current Tier 3, so blurbs and groupings should stay grounded in those lyrics.
+     Annotations on lower-tier / archived songs can remain in ANNO; they just
+     won't appear in this view until a song is moved up. "signal" was dropped:
+     after the cut, only When The Love Runs Out still carried it, and that
+     language now sits under time-memory and illusion. */
   const THEMES = {
     "love-lost": {
       name: "Love wanted and lost",
-      blurb: "These songs sit with love as something wanted, taken, or already gone — a heart left open, ghosts in a bed, an angel who left too soon."
+      blurb: "Love as something wanted, held, withheld, or already gone — nameless love, sweet sweet love, ghosts in a bed once the love runs out, and the question of when you'll let yourself be loved, or what it even feels like."
     },
     "leaving": {
       name: "Leaving and being left",
-      blurb: "Someone is always walking away, driving off, or watching the other go. Tickets, rear-view mirrors, and trains that don't come back keep score."
+      blurb: "Someone walks away, gets torn away, or is left behind. A train leaves the station and doesn't come back; she leaves without a reason; a one-way ticket goes anywhere; the last good look is in a rear-view mirror."
     },
     "cycles": {
       name: "Cycles and repetition",
-      blurb: "The same day arrives again. Patterns repeat — a demon in a new face, a game that asks if you'd like to play again, a tomorrow you should have seen coming."
+      blurb: "The same motion starts over: wakey wakey again, one more chance, living again, a world that doesn't change and everyone wanting the same thing."
     },
     "illusion": {
       name: "Illusion vs. real",
-      blurb: "Fantasy, simulation, projection, and the nagging sense that nothing's real anymore. The record keeps asking what you're actually looking at."
+      blurb: "What's in front of you may be a fake: the illusion, the makin's in the fakin', a fantasy that's all you feel, a dream you were until you woke, or someone pretending to be things they have never spoken."
     },
     "time-memory": {
       name: "Time and memory",
-      blurb: "Time gets stolen, stored, or spent in the wrong tense — memories on a drive, a future taken back, a present forgotten while someone trips on what's next."
+      blurb: "Time gets robbed, spent in the wrong tense, or locked in storage — memories kept digitally alive on a drive, a present forgotten while someone trips on the future, time you can't have back."
     },
     "the-road": {
       name: "The road",
-      blurb: "Cars, tires, parking lots, maps, and rides that can't quite get started. Motion is a promise these songs don't always keep."
+      blurb: "Motion as escape or leftover dust: tires kicking gravel, a rear-view mirror, a ride to the edges of the earth, a train leaving the station."
     },
     "descent": {
       name: "Collapse and descent",
-      blurb: "Floors drop, tides come in, lights flicker out, and tickets lead downward. When it all comes down, being on top is the last place you want to be."
+      blurb: "The floor is about to drop, the pack is heading down below, a wedding gown is going down, you're six feet down, the ceiling is falling, and a life flickers out like a light. When it all comes down, you don't wanna be on top."
     },
     "fate": {
       name: "Fate and chance",
-      blurb: "Fortune, missed chances, stars that may or may not align, and a fate that won't wait for your plans."
+      blurb: "Stars that may or may not align, another chance, a rising star gone in a day, and fate that won't wait long for your plans."
     },
     "isolation": {
       name: "Isolation",
-      blurb: "Nowhere to go, nowhere to hide. Parking-lot solace, an apartment alone, the quiet of being the one left behind."
+      blurb: "Nowhere to go, nowhere to hide, and nothing left to feel when you're not by my side. Lonely, far away, calling, or waiting for it to be your turn as the one alone."
     },
     "the-self": {
       name: "The self",
-      blurb: "Finding yourself, loving yourself, hiding a wild heart, or becoming what you create. The question underneath is who you are when no one else is in the room."
-    },
-    "signal": {
-      name: "Signal and tape",
-      blurb: "Tapes rewind, drives keep the dead alive, pixels glitch, and stories get written in ink that bleeds. The record itself is a medium the songs don't quite trust."
+      blurb: "Find yourself inside this heart; know what you are; or wish you didn't know you exist. Underneath is who you are — and whether you'll let yourself be loved."
     }
   };
 
-  const ALBUM_SUMMARY = "Exit Us is a record about what remains after love, luck, and plans fall apart. People keep leaving or getting left — in cars that won't go into drive, on trains that don't come back, in parking lots and rear-view mirrors — while the same tomorrow keeps arriving. Memory lives on drives and tapes; futures get taken; the line between what's real and what's simulated keeps slipping. Underneath is a downward pull (tides, tickets to hell, fading light, a floor about to drop) and a stubborn question of whether you can still find yourself, or be loved, before it all comes down.";
+  const ALBUM_SUMMARY = "These twelve songs keep circling love that is wanted, withheld, or already gone — letting yourself be loved, wanting only to know what it feels like, asking for nameless love, or living with ghosts in a bed once the love runs out. People leave and don't come back: a train leaves the station, she leaves without a reason, a one-way ticket goes anywhere, and the last good look is in a rear-view mirror. Time is spent in the wrong tense — memories kept digitally alive on a drive, a present forgotten while someone is tripping on the future, time robbed or that you can't have back. Under it all is a downward pull: heading down below, a floor about to drop, six feet down, a ceiling falling, a life that flickers out like a light — and when it all comes down, you don't wanna be on top. What's real keeps slipping: the illusion, the fakin', a fantasy that's all you feel, the request to be told you're dreaming.";
 
   const ANNO = {
     "hollywood-has-fallen": {
@@ -650,12 +652,12 @@ window.WBA_DATA = (() => {
       keyLine: "And you will wake up shaken and stirred"
     },
     "when-the-love-runs-out": {
-      themes: ["love-lost", "time-memory", "illusion", "signal"],
-      motifs: ["ghosts", "memories on a drive", "simulation"],
+      themes: ["love-lost", "time-memory", "illusion"],
+      motifs: ["ghosts in a bed", "memories on a drive", "simulation"],
       keyLine: "All you have are memories on a drive"
     },
     "edges-of-earth": {
-      themes: ["leaving", "time-memory", "the-road"],
+      themes: ["leaving", "time-memory", "the-road", "illusion"],
       motifs: ["edges of the earth", "earthquake", "the road"],
       keyLine: "you drive me to the edges of the earth"
     },
@@ -665,17 +667,17 @@ window.WBA_DATA = (() => {
       keyLine: "You become what you create but still unsatisfied"
     },
     "find-yourself": {
-      themes: ["love-lost", "isolation", "the-self"],
+      themes: ["love-lost", "isolation", "the-self", "time-memory"],
       motifs: ["nowhere to go", "walls", "the heart"],
       keyLine: "When will you let yourself be loved?"
     },
     "the-alone": {
       themes: ["leaving", "isolation", "the-road", "love-lost"],
-      motifs: ["tires", "rear-view mirror", "tickets"],
+      motifs: ["tires kicking gravel", "rear-view mirror", "one-way ticket"],
       keyLine: "It’d be your turn as the one alone"
     },
     "living-again": {
-      themes: ["love-lost", "time-memory", "cycles"],
+      themes: ["love-lost", "time-memory", "cycles", "leaving"],
       motifs: ["living again", "time robbed"],
       keyLine: "When, is it right to start again?"
     },
@@ -695,7 +697,7 @@ window.WBA_DATA = (() => {
       keyLine: "When your wild heart comes alive"
     },
     "moon": {
-      themes: ["love-lost", "fate", "leaving", "descent"],
+      themes: ["love-lost", "fate", "leaving", "descent", "cycles"],
       motifs: ["six feet down", "wedding gown", "fate"],
       keyLine: "Just to know what it feels like to be loved?"
     },
@@ -715,7 +717,7 @@ window.WBA_DATA = (() => {
       keyLine: "And I want it fucking back."
     },
     "future-tripper": {
-      themes: ["time-memory", "isolation", "the-self"],
+      themes: ["time-memory", "isolation"],
       motifs: ["the future", "dreaming"],
       keyLine: "I’m tripping on the future"
     },
@@ -735,7 +737,7 @@ window.WBA_DATA = (() => {
       keyLine: "It takes a ticket to hell"
     },
     "big-bang": {
-      themes: ["descent", "leaving", "cycles"],
+      themes: ["descent", "leaving", "cycles", "the-road"],
       motifs: ["trains", "bottles", "birds circling", "flickering light"],
       keyLine: "Flickers out like a light"
     },
@@ -753,6 +755,11 @@ window.WBA_DATA = (() => {
       themes: ["love-lost", "time-memory", "isolation"],
       motifs: ["angels", "guardians"],
       keyLine: "And you were gone too soon"
+    },
+    "nameless": {
+      themes: ["love-lost", "illusion", "the-self", "descent"],
+      motifs: ["nameless love", "the leash", "falling ceiling", "dreaming"],
+      keyLine: "I just want your nameless love"
     },
     "down": {
       themes: ["descent", "illusion", "fate"],

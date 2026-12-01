@@ -662,8 +662,13 @@
     <div class="panel"><div class="badge">Proposed</div><div class="big" style="font-size:20px">Crossover goal</div><p class="lead" style="margin-top:8px">Younger singer, same alt-rock / emo-pop spine. Lean on “The Alone” listeners.</p></div></div>`;
 
   /* Artwork / brand showcase (Nov 11, 2026): only existing site art. Lyric thumbs open the lyric card. */
+  const lyricCardSongs = () => (window.WBA_CARDS || [])
+    .map((c) => ALL_SONGS.find((x) => x.id === c.id))
+    .filter((s) => s && !s.archived)
+    .sort((a, b) => a.n - b.n);
+
   function ART() {
-    const cards = (window.WBA_CARDS || []).map((c) => ALL_SONGS.find((x) => x.id === c.id)).filter(Boolean).sort((a, b) => ((a.archived ? 1 : 0) - (b.archived ? 1 : 0)) || (a.n - b.n));
+    const cards = lyricCardSongs();
     const P = window.WBA_PALETTES || {};
     const thumbs = cards.map((s) => {
       const c = window.WBA_CARDS.find((x) => x.id === s.id);
@@ -687,35 +692,41 @@
     <div class="bthumbs">${thumbs}</div>`;
   }
 
+  /* Lyrical overview is scoped to the current Tier 3 list so the theme
+     cards, motif cloud, and counts move automatically if songs change tiers. */
+  const themeSongs = () => SONGS.filter((s) => s.tier === 3);
   function themeStats() {
+    const pool = themeSongs();
     const counts = {};
-    SONGS.forEach((s) => (s.themes || []).forEach((id) => { counts[id] = (counts[id] || 0) + 1; }));
+    pool.forEach((s) => (s.themes || []).forEach((id) => { counts[id] = (counts[id] || 0) + 1; }));
     return Object.keys(THEMES || {}).map((id) => ({
       id,
       name: THEMES[id].name,
       blurb: THEMES[id].blurb,
       n: counts[id] || 0,
-      songs: SONGS.filter((s) => (s.themes || []).includes(id))
+      songs: pool.filter((s) => (s.themes || []).includes(id))
     })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   }
   function motifStats() {
     const counts = {};
-    SONGS.forEach((s) => (s.motifs || []).forEach((m) => { counts[m] = (counts[m] || 0) + 1; }));
+    themeSongs().forEach((s) => (s.motifs || []).forEach((m) => { counts[m] = (counts[m] || 0) + 1; }));
     return Object.keys(counts).map((name) => ({ name, n: counts[name] }))
       .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   }
   function templatedAlbumBlurb(ranked) {
+    const n = themeSongs().length;
     const top = ranked.filter((t) => t.n);
-    if (!top.length) return `No lyrical annotations are on file for the ${SONGS.length} songs now on the list.`;
+    if (!top.length) return `No lyrical annotations are on file for the ${n} Tier 3 song${n === 1 ? "" : "s"} now on the list.`;
     const lead = top.slice(0, 3).map((t) => `${t.name} (${t.n} song${t.n === 1 ? "" : "s"})`);
     const phrase = lead.length === 1 ? lead[0]
       : lead.length === 2 ? lead[0] + " and " + lead[1]
       : lead[0] + ", " + lead[1] + ", and " + lead[2];
-    return `Of the ${SONGS.length} songs now on the list, the strongest currents are ${phrase}. As songs are selected or cut, these counts update on their own.`;
+    return `Of the ${n} Tier 3 song${n === 1 ? "" : "s"} now on the list, the strongest currents are ${phrase}. If songs move tiers, these counts update on their own.`;
   }
   function lyricalOverview() {
     const ranked = themeStats();
     const motifs = motifStats();
+    const nTheme = themeSongs().length;
     const maxM = motifs.reduce((n, m) => Math.max(n, m.n), 1);
     const cloud = motifs.map((m) => {
       const size = 12 + Math.round((m.n / maxM) * 16);
@@ -729,7 +740,7 @@
       return `<article class="theme-card"><div class="tn">${t.n}</div><h3>${esc(t.name)}</h3><p class="blurb">${esc(t.blurb)}</p><p class="sl">${list}</p>${key ? `<p class="key">${esc(key)}</p>` : ""}</article>`;
     }).join("");
     return `<p class="lead lyr-sum">${esc(ALBUM_SUMMARY || "")}</p>
-      <p class="lyr-snap">A snapshot of the current ${SONGS.length}-song list. If songs are later selected or cut, the theme cards, counts, and the paragraph below will update automatically.</p>
+      <p class="lyr-snap">A snapshot of the current ${nTheme} Tier 3 songs. Tier 2 stays out of this view. If songs later move tiers, the theme cards, counts, and the paragraph below will update automatically.</p>
       <p class="lead lyr-sum">${esc(templatedAlbumBlurb(ranked))}</p>
       <h4 class="ph">Themes</h4>
       <div class="theme-grid">${cards}</div>
@@ -742,10 +753,10 @@
     { id: "all", t: "All songs — overview", m: `${SONGS.length} songs · ${NSTAGES} stages`, b: grid },
     { id: "songs", t: "Song cards", m: `${SONGS.length} cards`, b: () => cards(reviews) },
     { id: "playlist", t: "Playlist", m: `${activePlaylist().length} tracks · originals`, b: playlist },
-    { id: "lyrics-overview", t: "Lyrical overview", m: `${SONGS.length} songs · ${Object.keys(THEMES || {}).length} themes`, b: lyricalOverview },
+    { id: "lyrics-overview", t: "Lyrical overview", m: `${themeSongs().length} songs · ${themeStats().filter((t) => t.n).length} themes`, b: lyricalOverview },
     ...PHASES.map((p) => ({ id: p.id, t: p.name, m: p.id === "pre" ? `Suno ${countDone("Suno demo")}/${SONGS.length} · Logic ${countDone("Logic import")}/${SONGS.length}` : p.id === "prod" ? "Vocals on hold" : "Unknown", b: () => phase(p) })),
     { id: "mkt", t: "Marketing", m: "10 proposed to-dos", b: () => MKT },
-    { id: "art", t: "Artwork / brand", m: `Marks · concept art · ${(window.WBA_CARDS || []).length} lyric cards`, b: ART }
+    { id: "art", t: "Artwork / brand", m: `Marks · concept art · ${lyricCardSongs().length} lyric cards`, b: ART }
   ];
 
   /* ---------- Lyric cards: lazy faded backgrounds + modal ---------- */
