@@ -592,10 +592,12 @@
     const entries = (reviews[s.id] || []);
     const lc = window.hasLyricCard && window.hasLyricCard(s.id);
     const lcfg = lc ? window.WBA_CARDS.find((x) => x.id === s.id) : null;
-    return `<article class="card${lc ? " has-art" : ""}" id="song-${s.id}" data-song="${esc(s.title.toLowerCase())}">
+    const search = [s.title, s.formerTitle, s.dropboxTitle, s.demoTitle].filter(Boolean).join(" ").toLowerCase();
+    return `<article class="card${lc ? " has-art" : ""}" id="song-${s.id}" data-song="${esc(search)}">
       ${lc ? `<div class="card-bg" data-bg="assets/lyrics/bg_${esc(s.id)}.webp?v=${window.WBA_ASSET_V||''}" style="--card-sky:${lcfg.sky}" aria-hidden="true"></div>` : ""}
       <span class="num" aria-hidden="true">${String(s.n).padStart(2, "0")}</span>
       <h3>${esc(s.title)}</h3>
+      ${s.formerTitle ? `<p class="former">formerly ${esc(s.formerTitle)}</p>` : ""}
       <dl class="meta">
         <div><dt>Song</dt><dd>${esc(s.title)}</dd></div>
         <div><dt>Year written</dt><dd>${esc(s.year)}</dd></div>
