@@ -1,6 +1,6 @@
 // WBA lyric cards (site build): config + renderer. Template = approved v5 card.
 // Assets: assets/lyrics/art_<id>.webp, title_<id>.webp, bg_<id>.webp (faded song-card background).
-window.WBA_ASSET_V = "202611191400";
+window.WBA_ASSET_V = "202612011530";
 window.WBA_PALETTES = {
   "sodium-dusk":    { name: "Sodium Dusk",    sky: "#103842", glow: "#f29a3a" },
   "ember-crimson":  { name: "Ember Crimson",  sky: "#3a0d0c", glow: "#e0452a" }, // anchor tracks only
@@ -52,7 +52,7 @@ window.WBA_CARDS = [
   { id: "solarace", palette: "atomic-mint", value: "dusk", scene: "Rocket standing alone on its launch gantry, a thin smoke trail drifting off the pad",
     sky: "#004748", scrim: "rgba(0,40,40,.55)", title: { l: 4, w: 66, t: 2 }, ly: { l: 5, r: 5, t: 19.1, cols: 2, fs: 1.9 }, mb: 0.72 },
   { id: "down", palette: "ember-crimson", value: "burn", scene: "Highway collapsing into a glowing sinkhole, a chrome-finned wagon tipping in",
-    sky: "#140707", scrim: "rgba(30,6,6,.55)", title: { l: 29, w: 42, t: 2 }, ly: { l: 6, r: 6, t: 18.3, cols: 2, fs: 1.85 }, mb: 0.9 },
+    sky: "#140707", scrim: "rgba(30,6,6,.55)", title: { l: 26, w: 48, t: 2 }, ly: { l: 6, r: 6, t: 18.3, cols: 2, fs: 1.85 }, mb: 0.9 },
   { id: "on-the-rocks", palette: "rust-desert", value: "dusk", scene: "Tidal wave exploding over jagged black sea rocks",
     sky: "#301a12", scrim: "rgba(36,18,10,.7)", title: { l: 4, w: 64, t: 1.5 }, ly: { l: 4, r: 4, t: 19.0, cols: 3, fs: 1.18 }, mb: 0.72 },
   { id: "just-a-beautiful-mess", palette: "radium-green", value: "night", scene: "Glowing scrapyard heap of chrome tail fins and hubcaps",

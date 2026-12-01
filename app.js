@@ -1,7 +1,7 @@
 (function () {
   const { MEMBERS, PHASES, VOX, SONGS: ALL_SONGS, CHAT_LYRICS_NOTE, THEMES, ALBUM_SUMMARY, HERO_LINES, NEXT_UP, TIER_META, SCHEDULE } = window.WBA_DATA;
-  const SONGS = ALL_SONGS.filter((s) => s.tier > 0);
-  const CARD_SONGS = ALL_SONGS;
+  const SONGS = ALL_SONGS.filter((s) => !s.archived);
+  const ARCHIVED = ALL_SONGS.filter((s) => s.archived);
   const NSTAGES = PHASES.reduce((n, p) => n + p.stages.length, 0);
   const LBL = { done: "Done (confirmed)", unc: "Unknown", tbd: "On hold — vocalist TBD" };
 
@@ -322,19 +322,17 @@
 
   /* ---------- Audio: one shared engine for card mini players + Playlist ---------- */
   const hasStream = (s) => !!(s.media && s.media.main && s.media.main.stream);
-  const ALL_PLAYABLE = CARD_SONGS.filter(hasStream);
-  const ALL_NOAUDIO = CARD_SONGS.filter((s) => !hasStream(s));
+  const ALL_PLAYABLE = SONGS.filter(hasStream);
+  const ALL_NOAUDIO = SONGS.filter((s) => !hasStream(s));
   const PL_TIER_KEY = "wba-exit-us-pl-tiers";
-  /* Saved objects from before Tier 0 may omit key 0. Treat a missing key as on
-     (v[0] !== false). Only an explicit false means the user turned Tier 0 off. */
   function loadPlTiers() {
     try {
       const v = JSON.parse(localStorage.getItem(PL_TIER_KEY) || "null");
       if (v && typeof v === "object") {
-        return { 3: v[3] !== false, 2: v[2] !== false, 1: v[1] !== false, 0: v[0] !== false };
+        return { 3: v[3] !== false, 2: v[2] !== false };
       }
     } catch (e) {}
-    return { 3: true, 2: true, 1: true, 0: true };
+    return { 3: true, 2: true };
   }
   let plTiers = loadPlTiers();
   const savePlTiers = () => { try { localStorage.setItem(PL_TIER_KEY, JSON.stringify(plTiers)); } catch (e) {} };
@@ -356,7 +354,7 @@
   const savePlMode = () => { try { localStorage.setItem(PL_MODE_KEY, plMode); } catch (e) {} };
   const savePlOrder = () => { try { localStorage.setItem(PL_ORDER_KEY, JSON.stringify(plOrder)); } catch (e) {} };
   function ensurePlOrder() {
-    const ids = CARD_SONGS.map((s) => s.id);
+    const ids = SONGS.map((s) => s.id);
     const have = new Set(ids);
     const kept = plOrder.filter((id) => have.has(id));
     const known = new Set(kept);
@@ -376,7 +374,7 @@
   }
   const skippedSongs = () => ALL_NOAUDIO.filter((s) => plTiers[s.tier]);
   function playlistPool() {
-    return CARD_SONGS.filter((s) => plTiers[s.tier]);
+    return SONGS.filter((s) => plTiers[s.tier]);
   }
   function activePlaylist() {
     const filtered = playlistPool();
@@ -513,7 +511,7 @@
     return skipped.length ? `<p class="note pl-skip" id="pl-skipped">Not in the playlist yet (no streamable file on a shared link): ${skipped.map((s) => esc(s.title)).join(", ")}.</p>` : `<p class="note pl-skip" id="pl-skipped" hidden></p>`;
   }
   function playlistToggles() {
-    const tiers = `<div class="pl-tiers" role="group" aria-label="Include score tiers in the playlist">${[3, 2, 1, 0].map((t) => {
+    const tiers = `<div class="pl-tiers" role="group" aria-label="Include score tiers in the playlist">${[3, 2].map((t) => {
       const meta = (TIER_META && TIER_META[t]) || {};
       const on = !!plTiers[t];
       return `<label class="pl-tier${on ? " on" : ""}"><input type="checkbox" data-pl-tier="${t}" ${on ? "checked" : ""}> <span>Tier ${t}</span><small>${esc(meta.blurb || "")}</small></label>`;
@@ -584,7 +582,7 @@
       <ol class="pl-list">${playlistRows()}</ol>
       <p class="note pl-empty" id="pl-empty"${list.length ? " hidden" : ""}>No tracks in the selected tiers.</p>
       ${playlistSkipped()}
-      <p class="note">Full versions only — click and instrumental files live in each song card's Downloads. Streams from the band Dropbox; first play of a track can take a second to buffer. Use the tier toggles to include or leave out songs scored 3, 2, 1, or 0. Custom order is saved in this browser; newly added songs go to the end.</p>
+      <p class="note">Full versions only — click and instrumental files live in each song card's Downloads. Streams from the band Dropbox; first play of a track can take a second to buffer. Use the tier toggles to include or leave out songs scored 3 or 2. Custom order is saved in this browser; newly added songs go to the end.</p>
     </div>`;
   }
 
@@ -628,7 +626,7 @@
   function cards(reviews) {
     const bits = [];
     let lastTier = null;
-    CARD_SONGS.forEach((s) => {
+    SONGS.forEach((s) => {
       if (typeof s.tier === "number" && s.tier !== lastTier) {
         lastTier = s.tier;
         const meta = (TIER_META && TIER_META[s.tier]) || {};
@@ -665,7 +663,7 @@
 
   /* Artwork / brand showcase (Nov 11, 2026): only existing site art. Lyric thumbs open the lyric card. */
   function ART() {
-    const cards = (window.WBA_CARDS || []).map((c) => ALL_SONGS.find((x) => x.id === c.id)).filter(Boolean).sort((a, b) => a.n - b.n);
+    const cards = (window.WBA_CARDS || []).map((c) => ALL_SONGS.find((x) => x.id === c.id)).filter(Boolean).sort((a, b) => ((a.archived ? 1 : 0) - (b.archived ? 1 : 0)) || (a.n - b.n));
     const P = window.WBA_PALETTES || {};
     const thumbs = cards.map((s) => {
       const c = window.WBA_CARDS.find((x) => x.id === s.id);
@@ -742,7 +740,7 @@
   const open = new Set(["all", "playlist", "songs"]);
   const SECS = () => [
     { id: "all", t: "All songs — overview", m: `${SONGS.length} songs · ${NSTAGES} stages`, b: grid },
-    { id: "songs", t: "Song cards", m: `${CARD_SONGS.length} cards`, b: () => cards(reviews) },
+    { id: "songs", t: "Song cards", m: `${SONGS.length} cards`, b: () => cards(reviews) },
     { id: "playlist", t: "Playlist", m: `${activePlaylist().length} tracks · originals`, b: playlist },
     { id: "lyrics-overview", t: "Lyrical overview", m: `${SONGS.length} songs · ${Object.keys(THEMES || {}).length} themes`, b: lyricalOverview },
     ...PHASES.map((p) => ({ id: p.id, t: p.name, m: p.id === "pre" ? `Suno ${countDone("Suno demo")}/${SONGS.length} · Logic ${countDone("Logic import")}/${SONGS.length}` : p.id === "prod" ? "Vocals on hold" : "Unknown", b: () => phase(p) })),
@@ -790,6 +788,33 @@
     d.querySelector(".lc-x").focus({ preventScroll: true });
   }
 
+  let archiveOpen = false;
+  function setArchiveOpen(on) {
+    archiveOpen = !!on;
+    const btn = $("[data-archive-toggle]");
+    const body = $("#body-archive");
+    if (btn) btn.setAttribute("aria-expanded", archiveOpen);
+    if (body) body.hidden = !archiveOpen;
+  }
+  function paintArchive() {
+    const root = $("#archive-sec");
+    if (!root) return;
+    const n = ARCHIVED.length;
+    root.innerHTML = `<p class="archive-kicker">Archive</p>
+      <div class="acc archive-acc" id="sec-archive">
+        <button class="acc-h" type="button" aria-expanded="${archiveOpen}" aria-controls="body-archive" id="h-archive" data-archive-toggle>
+          <span class="no"></span>
+          <span class="tt">Archive</span>
+          <span class="ss">${n} songs not in play</span>
+          <span class="pm" aria-hidden="true">+</span>
+        </button>
+        <div class="acc-b" id="body-archive" role="region" aria-labelledby="h-archive"${archiveOpen ? "" : " hidden"}>
+          <p class="lead">These songs are off the current tracking list. Lyrics, media, players, and comments still work here. They are not in the tracker, playlist, or stage counts.</p>
+          <div class="songs" id="archive-cards">${ARCHIVED.map((s) => card(s, reviews)).join("")}</div>
+        </div>
+      </div>`;
+  }
+
   function paintBreakouts() {
     const secs = SECS();
     const B = $("#breakouts"), T = $("#tiles");
@@ -797,6 +822,7 @@
     B.innerHTML = secs.map((x, i) => `<div class="acc" id="sec-${x.id}"><button class="acc-h" type="button" aria-expanded="false" aria-controls="body-${x.id}" id="h-${x.id}" data-sec="${x.id}"><span class="no">${num(i)}</span><span class="tt">${x.t}</span><span class="ss">${x.m}</span><span class="pm" aria-hidden="true">+</span></button><div class="acc-b" id="body-${x.id}" role="region" aria-labelledby="h-${x.id}" hidden>${x.b()}</div></div>`).join("");
     T.innerHTML = secs.map((x, i) => `<button class="tile" type="button" data-sec="${x.id}" aria-expanded="false" aria-controls="body-${x.id}"><span class="n">${num(i)}</span><span class="t">${x.t}</span><span class="m">${x.m}</span></button>`).join("");
     bindDynamic();
+    paintArchive();
     sync();
     syncAudioUI();
     lazyBgs();
@@ -900,7 +926,7 @@
     }
     const reset = e.target.closest("[data-pl-reset]");
     if (reset) {
-      plOrder = CARD_SONGS.map((s) => s.id);
+      plOrder = SONGS.map((s) => s.id);
       savePlOrder();
       plMode = "custom";
       savePlMode();
@@ -914,6 +940,8 @@
     }
     const plr = e.target.closest("[data-plrow]");
     if (plr) { toggleSong(plr.dataset.plrow); return; }
+    const ar = e.target.closest("[data-archive-toggle]");
+    if (ar) { setArchiveOpen(!archiveOpen); return; }
     const s = e.target.closest("[data-sec]");
     if (s) {
       const id = s.dataset.sec;
@@ -924,7 +952,8 @@
     const g = e.target.closest("[data-goto]");
     if (g) {
       const c = document.getElementById("song-" + g.dataset.goto);
-      toggle("songs", true);
+      if (c && c.closest("#archive-sec")) setArchiveOpen(true);
+      else toggle("songs", true);
       if (c) {
         if (!c.querySelector("[data-lyric]")) c.querySelectorAll("details").forEach((d, i) => { if (i === 0) d.open = true; });
         c.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1009,10 +1038,11 @@
       return { card: card && card.id, summary: sum && sum.textContent };
     });
     const q = ($("#q") || {}).value || "";
-    return { openDetails, q, ph: phFilter, sortKey: sortBy.key, sortDir: sortBy.dir };
+    return { openDetails, q, ph: phFilter, sortKey: sortBy.key, sortDir: sortBy.dir, archiveOpen };
   }
 
   function restoreUI(snap) {
+    if (typeof snap.archiveOpen === "boolean") setArchiveOpen(snap.archiveOpen);
     if (snap.sortKey && snap.sortKey !== "score") sortBy = { key: snap.sortKey, dir: snap.sortDir || "asc" };
     setPh(snap.ph);
     if (snap.q) {
@@ -1041,7 +1071,7 @@
     const tierBox = e.target.closest("[data-pl-tier]");
     if (tierBox) {
       const t = Number(tierBox.dataset.plTier);
-      if (t === 0 || t === 1 || t === 2 || t === 3) {
+      if (t === 2 || t === 3) {
         plTiers[t] = !!tierBox.checked;
         savePlTiers();
         applyPlaylistTiers();

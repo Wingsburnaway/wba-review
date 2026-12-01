@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Special+Elite&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612011325">
-<link rel="stylesheet" href="lyric-cards.css?v=202612011325">
+<link rel="stylesheet" href="styles.css?v=202612011530">
+<link rel="stylesheet" href="lyric-cards.css?v=202612011530">
 </head>
 <body class="locked">
 
@@ -74,12 +74,12 @@
       </div>
     </div>
     <div class="hero-foot">
-      <p class="tag">Record tracker · <span id="song-count">17</span> songs · pre / prod / post / marketing</p>
+      <p class="tag">Record tracker · <span id="song-count">15</span> songs · pre / prod / post / marketing</p>
       <div class="countdown" id="countdown" aria-label="Countdown to drum tracking">
-        <img class="cd-emblem" src="assets/emblem-w.png?v=202612011325" width="600" height="593" alt="Winged W emblem">
+        <img class="cd-emblem" src="assets/emblem-w.png?v=202612011530" width="600" height="593" alt="Winged W emblem">
         <div class="cd-kicker">Drum tracking</div>
         <div class="cd-body" id="cd-body"></div>
-        <img class="cd-emblem" src="assets/emblem-ghost.png?v=202612011325" width="512" height="600" alt="Ghost of Icarus emblem">
+        <img class="cd-emblem" src="assets/emblem-ghost.png?v=202612011530" width="512" height="600" alt="Ghost of Icarus emblem">
       </div>
       <div class="next-up" id="next-up" hidden></div>
     </div>
@@ -88,7 +88,7 @@
 
   <main class="wrap">
     <section aria-label="Summary" class="stats">
-      <div class="stat"><div class="n" id="song-count-stat">17</div><div class="l">Songs in play</div></div>
+      <div class="stat"><div class="n" id="song-count-stat">15</div><div class="l">Songs in play</div></div>
       <div class="stat"><div class="n s" id="suno-count">—</div><div class="l">Suno demos · confirmed</div></div>
       <div class="stat"><div class="n s" id="logic-count">—</div><div class="l">Logic import · confirmed</div></div>
       <div class="stat"><div class="n s">TBD</div><div class="l">Vocalist · tracking on hold</div></div>
@@ -96,17 +96,18 @@
     <section aria-label="Schedule" id="schedule-sec" class="sched-sec"></section>
     <nav aria-label="Open a section"><p class="kicker">Sections</p><div class="tiles" id="tiles"></div></nav>
     <section aria-label="Breakout sections" id="breakouts"></section>
+    <section aria-label="Archive" id="archive-sec" class="archive-sec"></section>
   </main>
   <div class="cut ox" aria-hidden="true"></div>
   <footer>Wings Burn Away · Exit Us · comments and stage checks are shared with the band.</footer>
 </div>
 
-<script src="data.js?v=202612011325"></script>
-<script src="lyric-cards.js?v=202612011325"></script>
-<script src="storage.js?v=202612011325"></script>
-<script src="app.js?v=202612011325"></script>
+<script src="data.js?v=202612011530"></script>
+<script src="lyric-cards.js?v=202612011530"></script>
+<script src="storage.js?v=202612011530"></script>
+<script src="app.js?v=202612011530"></script>
 <script>
-  document.getElementById("song-count-stat").textContent = window.WBA_DATA.SONGS.filter(function (s) { return s.tier > 0; }).length;
+  document.getElementById("song-count-stat").textContent = window.WBA_DATA.SONGS.filter(function (s) { return !s.archived; }).length;
 </script>
 </body>
 </html>
