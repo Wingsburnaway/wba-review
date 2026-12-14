@@ -228,20 +228,20 @@ window.WBA_DATA = (() => {
    },
    "future-tripper": {
     "main": {
-     "name": "Future Tripper.mp3",
-     "stream": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AI0bUtEECMXP0WaYSMStcVk/Future%20Tripper.mp3?raw=1&rlkey=uknwsbj7gwhoqbh3m6d43fu6t",
-     "url": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AI0bUtEECMXP0WaYSMStcVk/Future%20Tripper.mp3?dl=1&rlkey=uknwsbj7gwhoqbh3m6d43fu6t",
-     "view": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AI0bUtEECMXP0WaYSMStcVk/Future%20Tripper.mp3?dl=0&rlkey=uknwsbj7gwhoqbh3m6d43fu6t"
+     "name": "Future Tripper KEYS .mp3",
+     "stream": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AKM9MKmVinysAz2dSb78BmM/Future%20Tripper%20KEYS%20.mp3?raw=1&rlkey=uknwsbj7gwhoqbh3m6d43fu6t",
+     "url": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AKM9MKmVinysAz2dSb78BmM/Future%20Tripper%20KEYS%20.mp3?dl=1&rlkey=uknwsbj7gwhoqbh3m6d43fu6t",
+     "view": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AKM9MKmVinysAz2dSb78BmM/Future%20Tripper%20KEYS%20.mp3?dl=0&rlkey=uknwsbj7gwhoqbh3m6d43fu6t"
     },
     "inst": {
-     "name": "Future Tripper Inst.mp3",
-     "url": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/ALUYaFQOWvHZf7fA8wpE-gc/Future%20Tripper%20Inst.mp3?dl=1&rlkey=uknwsbj7gwhoqbh3m6d43fu6t",
-     "view": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/ALUYaFQOWvHZf7fA8wpE-gc/Future%20Tripper%20Inst.mp3?dl=0&rlkey=uknwsbj7gwhoqbh3m6d43fu6t"
+     "name": "Future Tripper KEYS Inst.mp3",
+     "url": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AANJJKOL1BMFLnui7uJ9Vls/Future%20Tripper%20KEYS%20Inst.mp3?dl=1&rlkey=uknwsbj7gwhoqbh3m6d43fu6t",
+     "view": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AANJJKOL1BMFLnui7uJ9Vls/Future%20Tripper%20KEYS%20Inst.mp3?dl=0&rlkey=uknwsbj7gwhoqbh3m6d43fu6t"
     },
     "click": {
-     "name": "Future Tripper Click.mp3",
-     "url": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/ACPdJ8IfBWv3BaPbT33vTwg/Future%20Tripper%20Click.mp3?dl=1&rlkey=uknwsbj7gwhoqbh3m6d43fu6t",
-     "view": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/ACPdJ8IfBWv3BaPbT33vTwg/Future%20Tripper%20Click.mp3?dl=0&rlkey=uknwsbj7gwhoqbh3m6d43fu6t"
+     "name": "Future Tripper KEYS Click.mp3",
+     "url": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AMn8fJV5bu2KEEUkeEewFew/Future%20Tripper%20KEYS%20Click.mp3?dl=1&rlkey=uknwsbj7gwhoqbh3m6d43fu6t",
+     "view": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AMn8fJV5bu2KEEUkeEewFew/Future%20Tripper%20KEYS%20Click.mp3?dl=0&rlkey=uknwsbj7gwhoqbh3m6d43fu6t"
     },
     "logic": {
      "name": "Future Tripper.logicx",
