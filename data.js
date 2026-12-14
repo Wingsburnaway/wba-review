@@ -238,6 +238,11 @@ window.WBA_DATA = (() => {
      "url": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AANJJKOL1BMFLnui7uJ9Vls/Future%20Tripper%20KEYS%20Inst.mp3?dl=1&rlkey=uknwsbj7gwhoqbh3m6d43fu6t",
      "view": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AANJJKOL1BMFLnui7uJ9Vls/Future%20Tripper%20KEYS%20Inst.mp3?dl=0&rlkey=uknwsbj7gwhoqbh3m6d43fu6t"
     },
+    "instNoGtr": {
+     "name": "Future Tripper KEYS Inst NO GTR.mp3",
+     "url": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/ALrKUC3u7u4hijz6NQLayRU/Future%20Tripper%20KEYS%20Inst%20NO%20GTR.mp3?dl=1&rlkey=uknwsbj7gwhoqbh3m6d43fu6t",
+     "view": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/ALrKUC3u7u4hijz6NQLayRU/Future%20Tripper%20KEYS%20Inst%20NO%20GTR.mp3?dl=0&rlkey=uknwsbj7gwhoqbh3m6d43fu6t"
+    },
     "click": {
      "name": "Future Tripper KEYS Click.mp3",
      "url": "https://www.dropbox.com/scl/fo/dqya7gic678zvxo85vznd/AMn8fJV5bu2KEEUkeEewFew/Future%20Tripper%20KEYS%20Click.mp3?dl=1&rlkey=uknwsbj7gwhoqbh3m6d43fu6t",

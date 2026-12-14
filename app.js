@@ -609,7 +609,7 @@
       <details class="brk"><summary>Downloads</summary>
         <ul class="dl">
           ${mediaRow("Original", s.media.main, s.media.main && s.media.main.note ? s.media.main.note : "pre-production mix")}
-          ${s.media.inst ? mediaRow("Instrumental", s.media.inst) : dlRow("Instrumental", s.instrumental, s.instrumentalFound)}
+          ${s.media.inst ? mediaRow("Instrumental", s.media.inst) : dlRow("Instrumental", s.instrumental, s.instrumentalFound)}${s.media.instNoGtr ? mediaRow("Inst (no guitar)", s.media.instNoGtr) : ""}
           ${mediaRow("Click", s.media.click)}
           ${mediaRow("Logic session", s.media.logic, s.media.logic && s.media.logic.mb ? `.logicx folder · zipped · ~${s.media.logic.mb >= 1000 ? (s.media.logic.mb / 1000).toFixed(1) + " GB" : s.media.logic.mb + " MB"}` : ".logicx folder · zipped")}
           ${dlRow("Drum demo", s.drumDemo, s.drumFound)}
